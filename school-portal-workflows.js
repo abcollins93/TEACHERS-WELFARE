@@ -1467,6 +1467,7 @@ window.initSchoolWorkflows=async function(client,school,refresh){
     #teacherProfilePrint:hover:not(:disabled){background:linear-gradient(120deg,#db2777,#be185d)!important;border-color:#be185d!important}
     @media(max-width:760px){#teacherProfileContent{grid-template-columns:1fr!important}#teacherProfileViewer .teacher-profile-accent{border-top-left-radius:17px!important;border-top-right-radius:17px!important}#teacherProfilePrint{width:100%}}
     #teacherProfileViewer .teacher-profile-print-institutional-header{display:none}
+    #teacherProfileViewer .teacher-profile-print-title{display:none}
     @media print{
       @page{size:A4 portrait;margin:8mm 7mm 9mm}
       body.teacher-profile-print-active{margin:0!important;padding:0!important;background:#fff!important}
