@@ -163,7 +163,7 @@ window.addEventListener('welfare-workflows-ready',ensurePrimaryFundBalanceCard);
  window.__welfareRemoveAdminDashboardCharts=removeAdminDashboardCharts;
  window.__welfareRemoveAdminFundHistory=removeAdminDashboardCharts;
  // If Admin dashboard data arrived before the host was mounted, retry once
- // the overview/workspace becomes available; Admin dashboards share this.
+ // the overview/workspace becomes available; Admin uses the same tenant data path.
  const rerenderPendingAdminCharts=()=>{
   if(currentChartRole()!=='admin'||!window.__welfareFinancialChartPending)return;
   if(!document.getElementById('welfareFinancialCharts'))return;
@@ -961,9 +961,11 @@ window.initSchoolWorkflows=async function(client,school,refresh){
  let workflowStage='administrator session verification';
  window.__welfareWorkflowLastError=null;
  const awaitWorkflowAuth=(value,ms,label)=>{let timer;return Promise.race([Promise.resolve(value),new Promise((_,reject)=>{timer=window.setTimeout(()=>reject(new Error(label||'The request timed out.')),ms);})]).finally(()=>{if(timer)window.clearTimeout(timer);});};
+ const workflowSchoolKey=String(school?.id||'');
+ const workflowSchoolCode=String(school?.school_code||school?.schoolCode||'').trim().toUpperCase();
  let workflowUserId='';
  let workflowAdminIdentity=null;
-   if(!workflowSchoolKey||!workflowSchoolCode)throw new Error('The verified school ID or school code is missing. Refresh the school gateway and retry.');
+  if(!workflowSchoolKey||!workflowSchoolCode)throw new Error('The verified school ID or school code is missing. Refresh the school gateway and retry.');
   const requestedCodeRaw=String(new URLSearchParams(location.search).get('c')||'').trim().toUpperCase();
   const requestedCode=requestedCodeRaw==='NTONSO-A-0'?'NTONSO-A-01':requestedCodeRaw;
   if(requestedCode&&requestedCode!==workflowSchoolCode)throw new Error('The signed-in school does not match this gateway link. Sign in through the correct school URL.');
