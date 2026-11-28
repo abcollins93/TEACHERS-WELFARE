@@ -110,7 +110,8 @@ window.addEventListener('welfare-workflows-ready',ensurePrimaryFundBalanceCard);
   const adminDashboard=renderRole==='admin';
   if(adminDashboard){setChartRole('admin');removeAdminDashboardCharts();}
   else if(renderRole==='member')setChartRole('member');
-  window.__welfareFinancialChartPending={contributions,payouts,scope};
+  const activeSchool=window.__welfareCurrentSchool||{};
+   window.__welfareFinancialChartPending={contributions,payouts,scope,schoolId:String(activeSchool.id||''),schoolCode:String(activeSchool.school_code||activeSchool.schoolCode||'').trim().toUpperCase()};
   const host=document.getElementById('welfareFinancialCharts');if(!host)return;ensureStyles();
   const con=(Array.isArray(contributions)?contributions:[]).filter(active).map(row=>({...row,__date:dateOf(row,'contribution')})).filter(row=>row.__date);
   const pay=(Array.isArray(payouts)?payouts:[]).filter(active).map(row=>({...row,__date:dateOf(row,'payout')})).filter(row=>row.__date);
@@ -164,10 +165,15 @@ window.addEventListener('welfare-workflows-ready',ensurePrimaryFundBalanceCard);
  window.__welfareRemoveAdminFundHistory=removeAdminDashboardCharts;
  // If Admin dashboard data arrived before the host was mounted, retry once
  // the overview/workspace becomes available; Admin uses the same tenant data path.
- const rerenderPendingAdminCharts=()=>{
-  if(currentChartRole()!=='admin'||!window.__welfareFinancialChartPending)return;
+ const rerenderPendingAdminCharts=event=>{
+  const pending=window.__welfareFinancialChartPending;
+  if(currentChartRole()!=='admin'||!pending)return;
+  const expectedSchoolId=String(event?.detail?.schoolId||window.__welfareCurrentSchool?.id||'');
+  if(expectedSchoolId&&pending.schoolId&&expectedSchoolId!==pending.schoolId)return;
+  const expectedSchoolCode=String(event?.detail?.schoolCode||window.__welfareCurrentSchool?.school_code||window.__welfareCurrentSchool?.schoolCode||'').trim().toUpperCase();
+  if(expectedSchoolCode&&pending.schoolCode&&expectedSchoolCode!==pending.schoolCode)return;
   if(!document.getElementById('welfareFinancialCharts'))return;
-  render(window.__welfareFinancialChartPending,'admin');
+  render(pending,'admin');
  };
  window.addEventListener('welfare-workspace-mounted',rerenderPendingAdminCharts);
  document.addEventListener('DOMContentLoaded',rerenderPendingAdminCharts,{once:true});
@@ -957,6 +963,9 @@ async function audit(client,ctx,action,details,teacherId){
  return true;
 }
 window.initSchoolWorkflows=async function(client,school,refresh){
+ const workflowRunId=(Number(window.__welfareWorkflowRunId)||0)+1;
+ window.__welfareWorkflowRunId=workflowRunId;
+ const isCurrentWorkflowRun=()=>window.__welfareWorkflowRunId===workflowRunId;
  window.__welfareSetRoleMarker?.('admin');
  let workflowStage='administrator session verification';
  window.__welfareWorkflowLastError=null;
@@ -970,11 +979,13 @@ window.initSchoolWorkflows=async function(client,school,refresh){
   const requestedCode=requestedCodeRaw==='NTONSO-A-0'?'NTONSO-A-01':requestedCodeRaw;
   if(requestedCode&&requestedCode!==workflowSchoolCode)throw new Error('The signed-in school does not match this gateway link. Sign in through the correct school URL.');
   const sessionResult=await awaitWorkflowAuth(client.auth.getSession(),15000,'Administrator session restoration timed out.');
+  if(!isCurrentWorkflowRun())return false;
   if(sessionResult?.error)throw new Error('Administrator session restoration failed: '+(sessionResult.error.message||'Please sign in again.'));
   let session=sessionResult?.data?.session||null;
   if(session?.access_token&&Number(session.expires_at||0)>0&&Number(session.expires_at)*1000<Date.now()+60000){const refreshed=await awaitWorkflowAuth(client.auth.refreshSession(),15000,'Administrator session refresh timed out.');if(refreshed?.error||!refreshed?.data?.session?.access_token)throw new Error('Administrator session expired and could not be refreshed. Sign in again.');session=refreshed.data.session;}
   if(!session?.access_token)throw new Error('No active administrator session is available to load school records. Sign in again.');
   const identity=await awaitWorkflowAuth(client.auth.getUser(),15000,'Administrator identity verification timed out.');
+  if(!isCurrentWorkflowRun())return false;
   if(identity?.error||!identity?.data?.user||String(identity.data.user.id)!==String(session.user?.id||''))throw new Error('The administrator session identity could not be verified. Sign in again.');
   workflowUserId=String(identity.data.user.id);
   workflowAdminIdentity=identity.data.user;
@@ -982,6 +993,16 @@ window.initSchoolWorkflows=async function(client,school,refresh){
   if(window.__welfareAdminSessionUserId&&String(window.__welfareAdminSessionUserId)!==workflowUserId)throw new Error('The active administrator account changed. Refresh the portal before continuing.');
  if(workflowSchoolKey&&window.__welfareWorkflowReadySchoolId===workflowSchoolKey&&window.__welfareWorkflowReadyUserId===workflowUserId&&$('workflows')&&$('wfAdminPanel')&&$('teacherProfileViewer')&&$('schoolTeachers')&&$('wfAdminContributionPanel')&&$('wfAdminPayoutPanel'))return true;
  if(window.__welfareWorkflowReadySchoolId&&window.__welfareWorkflowReadySchoolId!==workflowSchoolKey){window.__welfareWorkflowReadySchoolId=null;window.__welfareWorkflowReadyUserId=null;}
+ if(!isCurrentWorkflowRun())return false;
+ if(window.__welfareWorkflowReadySchoolId&&window.__welfareWorkflowReadySchoolId!==workflowSchoolKey){window.__welfareWorkflowReadySchoolId=null;window.__welfareWorkflowReadyUserId=null;}
+ const workflowTenantKey=workflowSchoolKey+'|'+workflowSchoolCode;
+ if(window.__welfareFinancialChartTenantKey!==workflowTenantKey){
+  window.__welfareFinancialChartTenantKey=workflowTenantKey;
+  window.__welfareFinancialChartPending=null;
+  const staleChartHost=document.getElementById('welfareFinancialCharts');
+  if(staleChartHost)staleChartHost.replaceChildren();
+  window.__welfareFinancialChartRenderState={role:'admin',hostFound:!!staleChartHost,cardCount:0,at:Date.now(),error:null};
+ }
  window.__welfareCurrentRole='admin';window.__welfareSetRoleMarker?.('admin');
  window.__welfareCurrentSchool=school;
  try{
@@ -989,6 +1010,7 @@ window.initSchoolWorkflows=async function(client,school,refresh){
  // Yield for two browser paints, then continue without waiting for an
  // idle callback that can be postponed indefinitely on busy mobile devices.
  await new Promise(resolve=>window.requestAnimationFrame(()=>window.requestAnimationFrame(resolve)));
+ if(!isCurrentWorkflowRun())return false;
  // Rebuild workflow markup on refresh so handlers always use the latest school-scoped data.
  const existingWorkflows=$('workflows');const retainedRoster=$('schoolTeachers');const overview=$('schoolOverview');if(existingWorkflows&&retainedRoster&&existingWorkflows.contains(retainedRoster)&&overview?.parentElement)overview.parentElement.insertBefore(retainedRoster,overview.nextElementSibling);retainedRoster?.querySelector('#wfTeacherRegisterPanel')?.remove();if(existingWorkflows)existingWorkflows.remove();
  workflowStage='administrator section construction';
@@ -1275,7 +1297,7 @@ window.initSchoolWorkflows=async function(client,school,refresh){
   return !reversed.has('payout:'+item.id)&&!['reversed','inactive','deleted','cancelled','canceled','void','archived'].includes(status)&&!reversedFlag&&!item.reversed_at&&!item.reversedAt;
  };
  let activeCons=cons.filter(isActiveContributionRecord), activePays=pays.filter(isActivePayoutRecord);
- window.__welfareSetRoleMarker?.('admin');window.__welfareRenderFinancialCharts?.({contributions:activeCons,payouts:activePays,scope:'School ledger'},'admin');
+ window.__welfareSetRoleMarker?.('admin');window.__welfareRenderFinancialCharts?.({contributions:activeCons,payouts:activePays,scope:'School ledger',schoolId:workflowSchoolKey,schoolCode:workflowSchoolCode},'admin');
  // Expand year options using only the active tenant's loaded ledgers.
  window.populateReportYearSelectors([...activeCons,...activePays]);
  const getDashboardMonthKey=()=>{const now=new Date();return now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');};
