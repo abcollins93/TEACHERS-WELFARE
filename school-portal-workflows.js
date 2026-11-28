@@ -1462,6 +1462,7 @@ window.initSchoolWorkflows=async function(client,school,refresh){
     #teacherProfilePrint{background:linear-gradient(120deg,#ec4899,#db2777)!important;color:#fff!important;border:1px solid #db2777!important;border-radius:10px;box-shadow:0 6px 16px rgba(219,39,119,.22)}
     #teacherProfilePrint:hover:not(:disabled){background:linear-gradient(120deg,#db2777,#be185d)!important;border-color:#be185d!important}
     @media(max-width:760px){#teacherProfileContent{grid-template-columns:1fr!important}#teacherProfileViewer .teacher-profile-accent{border-top-left-radius:17px!important;border-top-right-radius:17px!important}#teacherProfilePrint{width:100%}}
+    #teacherProfileViewer .teacher-profile-print-institutional-header{display:none}
     @media print{
       @page{size:A4 portrait;margin:12mm 12mm 14mm}
       html,body{width:auto!important;max-width:none!important;background:#fff!important;color:#172b49!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
@@ -1477,7 +1478,7 @@ window.initSchoolWorkflows=async function(client,school,refresh){
       #teacherProfileViewer .teacher-profile-print-institutional-copy h1{margin:0 0 1.5mm!important;color:#153c78!important;font-size:17pt!important;font-weight:900!important;line-height:1.2!important;overflow-wrap:anywhere!important}
       #teacherProfileViewer .teacher-profile-print-institutional-copy div{color:#8a6415!important;font-size:8pt!important;font-weight:800!important;letter-spacing:.12em!important}
       #teacherProfileContent{display:block!important;width:100%!important;max-width:none!important}
-      #teacherProfileContent>.teacher-profile-accent{display:block!important;width:100%!important;max-width:none!important;margin:0 0 6mm!important;box-sizing:border-box!important;break-inside:avoid!important;page-break-inside:avoid!important;box-shadow:none!important}
+      #teacherProfileContent>article{display:block!important;width:100%!important;max-width:none!important;margin:0 0 6mm!important;box-sizing:border-box!important;break-inside:avoid!important;page-break-inside:avoid!important;box-shadow:none!important}
       #teacherProfileContent .teacher-profile-accent .tp-fields,
       #teacherProfileContent #tpFinanceRows{break-inside:avoid!important;page-break-inside:avoid!important}
       #teacherProfileContent .tp-field,
