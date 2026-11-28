@@ -146,6 +146,9 @@ window.addEventListener('welfare-workflows-ready',ensurePrimaryFundBalanceCard);
   const host=document.getElementById('welfareFinancialCharts');
   const run=()=>{
    try{
+    const queuedSchoolId=String(snapshot?.schoolId||'');
+    const activeSchoolId=String(window.__welfareCurrentSchool?.id||'');
+    if(queuedSchoolId&&activeSchoolId&&queuedSchoolId!==activeSchoolId)return;
     renderNow(snapshot,requestedRole);
     const renderedHost=document.getElementById('welfareFinancialCharts');
     window.__welfareFinancialChartRenderState={role:requestedRole,hostFound:!!renderedHost,cardCount:renderedHost?.querySelectorAll('.wf-financial-chart-card').length||0,at:Date.now(),error:null};
