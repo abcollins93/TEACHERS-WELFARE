@@ -100,7 +100,8 @@ window.addEventListener('welfare-workflows-ready',ensurePrimaryFundBalanceCard);
   window.addEventListener('welfare-workspace-mounted',removeAdminDashboardCharts);
   removeAdminDashboardCharts();
  }
- const renderNow=({contributions=[],payouts=[],scope='School ledger'}={},requestedRole='')=>{
+ const renderNow=(payload={},requestedRole='')=>{
+  const {contributions=[],payouts=[],scope='School ledger'}=payload;
   // Resolve the role at execution time too: a scheduled render must never outlive
   // an Admin transition or overwrite a newer Admin view with a stale Member render.
   const liveRoles=[document.documentElement?.dataset.welfareRole,document.body?.dataset.welfareRole,$('dashboard')?.dataset.welfareRole].map(value=>String(value||'').trim().toLowerCase());
@@ -111,7 +112,7 @@ window.addEventListener('welfare-workflows-ready',ensurePrimaryFundBalanceCard);
   if(adminDashboard){setChartRole('admin');removeAdminDashboardCharts();}
   else if(renderRole==='member')setChartRole('member');
   const activeSchool=window.__welfareCurrentSchool||{};
-   window.__welfareFinancialChartPending={contributions,payouts,scope,schoolId:String(activeSchool.id||''),schoolCode:String(activeSchool.school_code||activeSchool.schoolCode||'').trim().toUpperCase()};
+   window.__welfareFinancialChartPending={contributions,payouts,scope,schoolId:String(payload.schoolId||activeSchool.id||''),schoolCode:String(payload.schoolCode||activeSchool.school_code||activeSchool.schoolCode||'').trim().toUpperCase()};
   const host=document.getElementById('welfareFinancialCharts');if(!host)return;ensureStyles();
   const con=(Array.isArray(contributions)?contributions:[]).filter(active).map(row=>({...row,__date:dateOf(row,'contribution')})).filter(row=>row.__date);
   const pay=(Array.isArray(payouts)?payouts:[]).filter(active).map(row=>({...row,__date:dateOf(row,'payout')})).filter(row=>row.__date);
@@ -130,6 +131,9 @@ window.addEventListener('welfare-workflows-ready',ensurePrimaryFundBalanceCard);
   host.dataset.scope=scope;host.querySelectorAll('.wf-financial-chart-card').forEach(bindReadout);
  };
  const render=(payload,roleHint)=>{
+  const payloadSchoolId=String(payload?.schoolId||'');
+  const liveSchoolId=String(window.__welfareCurrentSchool?.id||'');
+  if(payloadSchoolId&&liveSchoolId&&payloadSchoolId!==liveSchoolId)return;
   const rootRoles=[document.documentElement?.dataset.welfareRole,document.body?.dataset.welfareRole,$('dashboard')?.dataset.welfareRole].map(value=>String(value||'').trim().toLowerCase());
   const rootSaysAdmin=rootRoles.some(role=>['admin','administrator','school_admin'].includes(role));
   const requestedRole=rootSaysAdmin?'admin':(roleHint==='admin'||roleHint==='member'?roleHint:currentChartRole());
@@ -1260,10 +1264,12 @@ window.initSchoolWorkflows=async function(client,school,refresh){
    loadSource('transaction reversals',()=>client.from('transaction_reversals').select('transaction_type,transaction_id,reason,created_at').eq('school_id',school.id)),
    loadSource('teacher login accounts',()=>client.from('teacher_accounts').select('auth_user_id,teacher_id,school_id,must_change_password,active').eq('school_id',school.id).eq('active',true))
  ]);
+ if(!isCurrentWorkflowRun()||String(window.__welfareCurrentSchool?.id||'')!==workflowSchoolKey)return false;
  if(tr.error)tr=await teacherQuery('id,name,phone,rank,class_name,is_active,passport,created_at');
  if(tr.error)tr=await teacherQuery('id,name,phone,rank,class_name,is_active,passport');
  if(tr.error)tr=await teacherQuery('id,name,phone,rank,class_name,passport');
  if(tr.error)tr=await teacherQuery('id,name,phone,rank,class_name,is_active');
+ if(!isCurrentWorkflowRun()||String(window.__welfareCurrentSchool?.id||'')!==workflowSchoolKey)return false;
  if(tr.error){
    tr=await teacherQuery('id,name,phone,rank,class_name');
    if(!tr.error)tr.data=tr.data.map(t=>({...t,is_active:true,passport:null}));
