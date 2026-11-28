@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded',ensurePrimaryFundBalanceCard,{once:
 window.addEventListener('welfare-workflows-ready',ensurePrimaryFundBalanceCard);
 
 
-/* Lightweight, tenant-local financial charts shared by Admin, Member and DEMO dashboards. */
+/* Lightweight, tenant-local financial charts shared by Admin and Member dashboards. */
 (function(){
  if(window.__welfareRenderFinancialCharts)return;
  const dateOf=(row,kind)=>{
@@ -163,7 +163,7 @@ window.addEventListener('welfare-workflows-ready',ensurePrimaryFundBalanceCard);
  window.__welfareRemoveAdminDashboardCharts=removeAdminDashboardCharts;
  window.__welfareRemoveAdminFundHistory=removeAdminDashboardCharts;
  // If Admin dashboard data arrived before the host was mounted, retry once
- // the overview/workspace becomes available; DEMO and normal Admin share this.
+ // the overview/workspace becomes available; Admin uses the same tenant data path.
  const rerenderPendingAdminCharts=()=>{
   if(currentChartRole()!=='admin'||!window.__welfareFinancialChartPending)return;
   if(!document.getElementById('welfareFinancialCharts'))return;
@@ -961,14 +961,10 @@ window.initSchoolWorkflows=async function(client,school,refresh){
  let workflowStage='administrator session verification';
  window.__welfareWorkflowLastError=null;
  const awaitWorkflowAuth=(value,ms,label)=>{let timer;return Promise.race([Promise.resolve(value),new Promise((_,reject)=>{timer=window.setTimeout(()=>reject(new Error(label||'The request timed out.')),ms);})]).finally(()=>{if(timer)window.clearTimeout(timer);});};
- // DEMO receives a dedicated in-memory client from demo-sandbox.js. Every query
- // and mutation below is therefore scoped to this local sandbox, never Supabase.
- const isLocalDemo=!!client?.__welfareDemo&&String(school?.school_code||'').toUpperCase()==='DEMO';
  const workflowSchoolKey=String(school?.id||'');
  const workflowSchoolCode=String(school?.school_code||school?.schoolCode||'').trim().toUpperCase();
- let workflowUserId='demo-local-admin';
- let workflowAdminIdentity=window.WelfareDemo?.getCurrentUser?.()||null;
- if(!isLocalDemo){
+ let workflowUserId='';
+ let workflowAdminIdentity=null;
   if(!workflowSchoolKey||!workflowSchoolCode)throw new Error('The verified school ID or school code is missing. Refresh the school gateway and retry.');
   const requestedCodeRaw=String(new URLSearchParams(location.search).get('c')||'').trim().toUpperCase();
   const requestedCode=requestedCodeRaw==='NTONSO-A-0'?'NTONSO-A-01':requestedCodeRaw;
@@ -984,7 +980,6 @@ window.initSchoolWorkflows=async function(client,school,refresh){
   workflowAdminIdentity=identity.data.user;
   window.__welfareWorkflowAdminIdentity=workflowAdminIdentity;
   if(window.__welfareAdminSessionUserId&&String(window.__welfareAdminSessionUserId)!==workflowUserId)throw new Error('The active administrator account changed. Refresh the portal before continuing.');
- }
  if(workflowSchoolKey&&window.__welfareWorkflowReadySchoolId===workflowSchoolKey&&window.__welfareWorkflowReadyUserId===workflowUserId&&$('workflows')&&$('wfAdminPanel')&&$('teacherProfileViewer')&&$('schoolTeachers')&&$('wfAdminContributionPanel')&&$('wfAdminPayoutPanel'))return true;
  if(window.__welfareWorkflowReadySchoolId&&window.__welfareWorkflowReadySchoolId!==workflowSchoolKey){window.__welfareWorkflowReadySchoolId=null;window.__welfareWorkflowReadyUserId=null;}
  window.__welfareCurrentRole='admin';window.__welfareSetRoleMarker?.('admin');
@@ -994,7 +989,6 @@ window.initSchoolWorkflows=async function(client,school,refresh){
  // Yield for two browser paints, then continue without waiting for an
  // idle callback that can be postponed indefinitely on busy mobile devices.
  await new Promise(resolve=>window.requestAnimationFrame(()=>window.requestAnimationFrame(resolve)));
- if(isLocalDemo&&window.__welfareDemoRole!=='admin')return false;
  // Rebuild workflow markup on refresh so handlers always use the latest school-scoped data.
  const existingWorkflows=$('workflows');const retainedRoster=$('schoolTeachers');const overview=$('schoolOverview');if(existingWorkflows&&retainedRoster&&existingWorkflows.contains(retainedRoster)&&overview?.parentElement)overview.parentElement.insertBefore(retainedRoster,overview.nextElementSibling);retainedRoster?.querySelector('#wfTeacherRegisterPanel')?.remove();if(existingWorkflows)existingWorkflows.remove();
  workflowStage='administrator section construction';
@@ -1195,7 +1189,7 @@ window.initSchoolWorkflows=async function(client,school,refresh){
    if(primary&&clone){primary.innerHTML=items;clone.innerHTML=items;}
  };
  void refreshAdminActivityTicker().catch(error=>console.warn('[Administrator activity ticker] Initial feed deferred:',error?.message||error));
- if(!isLocalDemo)window.__adminActivityTickerTimer=setInterval(()=>{
+ window.__adminActivityTickerTimer=setInterval(()=>{
    if(document.visibilityState!=='visible'||navigator.onLine===false)return;
    refreshAdminActivityTicker().catch(error=>console.warn('[Administrator activity ticker] Refresh deferred:',error?.message||error));
  },120000);
@@ -1284,8 +1278,7 @@ window.initSchoolWorkflows=async function(client,school,refresh){
  window.__welfareSetRoleMarker?.('admin');window.__welfareRenderFinancialCharts?.({contributions:activeCons,payouts:activePays,scope:'School ledger'},'admin');
  // Expand year options using only the active tenant's loaded ledgers.
  window.populateReportYearSelectors([...activeCons,...activePays]);
- const demoLatestMonthKey=isLocalDemo?cons.reduce((latest,row)=>String(row.date||'')>latest?String(row.date||''):latest,'').slice(0,7):'';
- const getDashboardMonthKey=isLocalDemo?()=>demoLatestMonthKey||'2026-03':()=>{const now=new Date();return now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');};
+ const getDashboardMonthKey=()=>{const now=new Date();return now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');};
 
  const contribStyle=document.createElement('style');
  contribStyle.textContent=`
@@ -1345,7 +1338,7 @@ window.initSchoolWorkflows=async function(client,school,refresh){
  document.head.appendChild(contribStyle);
  workflowStage='profile and ledger rendering';
  const teacherById=new Map(teachers.map(t=>[String(t.id),t]));
- const profileIdentity=()=>workflowAdminIdentity||window.__welfareWorkflowAdminIdentity||window.WelfareDemo?.getCurrentUser?.()||{};
+ const profileIdentity=()=>workflowAdminIdentity||window.__welfareWorkflowAdminIdentity||{};
  const chooseInitialProfileTeacher=rows=>{
   const list=Array.isArray(rows)?rows:[];
   if(!list.length)return null;
@@ -1463,7 +1456,6 @@ window.initSchoolWorkflows=async function(client,school,refresh){
   const cachedRows=cached&&String(cached.schoolId||'')===String(ctx.id||'')&&String(cached.schoolCode||'').toUpperCase()===String(ctx.school_code||ctx.schoolCode||'').toUpperCase()&&Array.isArray(cached.rows)?cached.rows:[];
   if(teachers.length)return teachers;
   if(cachedRows.length)return cachedRows;
-  if(client?.__welfareDemo&&Array.isArray(window.WelfareDemo?.teachers))return window.WelfareDemo.teachers;
   return [];
  };
  const renderSelectedTeacherProfile=()=>{
@@ -1686,10 +1678,7 @@ window.initSchoolWorkflows=async function(client,school,refresh){
    // Section entry and retry actions always re-query: a matching cache may itself
    // be an empty result captured while authentication was still hydrating.
    let next;
-   if(isLocalDemo&&typeof window.WelfareDemo?.loadTeacherRegister==='function'){
-    const rows=await window.WelfareDemo.loadTeacherRegister(ctx.school_code);
-    next={data:Array.isArray(rows)?rows:[],error:null};
-   }else next=await teacherQuery('*');
+   next=await teacherQuery('*');
    const fallbacks=['id,name,phone,rank,class_name,is_active,passport,created_at','id,name,phone,rank,class_name,is_active,passport','id,name,phone,rank,class_name,passport','id,name,phone,rank,class_name,is_active','id,name,phone,rank,class_name'];
    for(const fields of fallbacks){if(!next?.error)break;next=await teacherQuery(fields);}
    if(next?.error)throw new Error('The school teacher register could not be loaded. Check the connection and school access, then retry the PDF.');
