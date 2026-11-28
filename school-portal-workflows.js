@@ -1396,6 +1396,10 @@ window.initSchoolWorkflows=async function(client,school,refresh){
     <button type="button" id="teacherProfilePrint" class="secondary teacher-profile-print-button"><i class="fa-solid fa-file-pdf"></i> Print / Download Profile Statement</button>
    </header>
    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px"><label for="teacherProfileSelect" style="margin:0">Select teacher</label><select id="teacherProfileSelect" style="max-width:360px"></select></div>
+   <div class="teacher-profile-print-institutional-header" aria-hidden="true">
+    <img id="teacherProfilePrintLogo" src="./icons/welfare-portal.svg" alt="">
+    <div class="teacher-profile-print-institutional-copy"><h2>GHANA EDUCATION SERVICE</h2><h1 id="teacherProfilePrintSchoolName"></h1><div>TEACHERS WELFARE FUND</div></div>
+   </div>
    <div id="teacherProfileContent" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
     <article class="panel teacher-profile-card-rose" style="margin:0;text-align:center;padding:24px;position:relative">
      <span id="tpStatus" style="position:absolute;right:15px;top:15px;border-radius:99px;padding:6px 11px;font-size:.72rem;font-weight:800"></span>
@@ -1458,7 +1462,29 @@ window.initSchoolWorkflows=async function(client,school,refresh){
     #teacherProfilePrint{background:linear-gradient(120deg,#ec4899,#db2777)!important;color:#fff!important;border:1px solid #db2777!important;border-radius:10px;box-shadow:0 6px 16px rgba(219,39,119,.22)}
     #teacherProfilePrint:hover:not(:disabled){background:linear-gradient(120deg,#db2777,#be185d)!important;border-color:#be185d!important}
     @media(max-width:760px){#teacherProfileContent{grid-template-columns:1fr!important}#teacherProfileViewer .teacher-profile-accent{border-top-left-radius:17px!important;border-top-right-radius:17px!important}#teacherProfilePrint{width:100%}}
-    @media print{body *{visibility:hidden!important}#teacherProfileViewer,#teacherProfileViewer *{visibility:visible!important}#teacherProfileViewer{position:absolute;inset:0;width:100%;margin:0!important}#teacherProfilePrint,#teacherProfileSelect,#teacherProfileViewer label,#tpEditContact{display:none!important}}
+    #teacherProfileViewer .teacher-profile-print-institutional-header{display:none}
+    @media print{
+      @page{size:A4 portrait;margin:12mm 12mm 14mm}
+      html,body{width:auto!important;max-width:none!important;background:#fff!important;color:#172b49!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+      body *{visibility:hidden!important}
+      #teacherProfileViewer,#teacherProfileViewer *{visibility:visible!important}
+      #teacherProfileViewer{position:static!important;inset:auto!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;overflow:visible!important}
+      #teacherProfileViewer>header{display:none!important}
+      #teacherProfilePrint,#teacherProfileSelect,#teacherProfileViewer label,#tpEditContact{display:none!important}
+      #teacherProfileViewer .teacher-profile-print-institutional-header{display:flex!important;align-items:center!important;justify-content:center!important;gap:16px!important;width:100%!important;margin:0 0 8mm!important;padding:0 0 5mm!important;border-bottom:2px solid #17365d!important;break-inside:avoid!important;page-break-inside:avoid!important}
+      #teacherProfileViewer .teacher-profile-print-institutional-header img{display:block!important;width:25mm!important;height:25mm!important;object-fit:contain!important;flex:0 0 25mm!important}
+      #teacherProfileViewer .teacher-profile-print-institutional-copy{text-align:center!important;min-width:0!important}
+      #teacherProfileViewer .teacher-profile-print-institutional-copy h2{margin:0 0 2mm!important;color:#17365d!important;font-size:15pt!important;font-weight:900!important;letter-spacing:.04em!important}
+      #teacherProfileViewer .teacher-profile-print-institutional-copy h1{margin:0 0 1.5mm!important;color:#153c78!important;font-size:17pt!important;font-weight:900!important;line-height:1.2!important;overflow-wrap:anywhere!important}
+      #teacherProfileViewer .teacher-profile-print-institutional-copy div{color:#8a6415!important;font-size:8pt!important;font-weight:800!important;letter-spacing:.12em!important}
+      #teacherProfileContent{display:block!important;width:100%!important;max-width:none!important}
+      #teacherProfileContent>article{display:block!important;width:100%!important;max-width:none!important;margin:0 0 6mm!important;box-sizing:border-box!important;break-inside:avoid!important;page-break-inside:avoid!important;box-shadow:none!important}
+      #teacherProfileContent .teacher-profile-accent .tp-fields,
+      #teacherProfileContent #tpFinanceRows{break-inside:avoid!important;page-break-inside:avoid!important}
+      #teacherProfileContent .tp-field,
+      #teacherProfileContent .tp-finance{break-inside:avoid!important;page-break-inside:avoid!important}
+      #teacherProfileContent .teacher-contact-card-foot{display:none!important}
+    }
    
     #teacherProfileViewer .teacher-professional-details-card{border:1px solid #e2e8f0!important;border-top:4px solid #d6a637!important;background:#fff}
     #teacherProfileViewer .teacher-professional-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 16px}
@@ -1535,7 +1561,19 @@ window.initSchoolWorkflows=async function(client,school,refresh){
  };
  if(profileSelect){profileSelect.innerHTML=getProfileTeacherRows().map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name||t.id)+' ('+esc(t.id)+')</option>').join('');profileSelect.value=selectedProfileTeacherId;profileSelect.addEventListener('change',()=>{selectedProfileTeacherId=profileSelect.value;renderSelectedTeacherProfile();});}
  $('teacherProfileViewer')?.addEventListener('click',async event=>{const retry=event.target.closest('[data-wf-retry-profile]');if(!retry)return;retry.disabled=true;retry.textContent='Retrying…';try{await window.__welfareEnsureTeacherRegisterLoaded(ctx.school_code);msg('wfTeacherMsg','Teacher profile refreshed successfully.');}catch(error){retry.disabled=false;retry.textContent='Retry loading profile';const statusNode=$('tpPersonalRows')?.querySelector('strong');if(statusNode)statusNode.textContent=error?.message||'The profile could not be loaded. Please retry.';}});
- $('teacherProfilePrint')?.addEventListener('click',()=>window.print());
+ $('teacherProfilePrint')?.addEventListener('click',()=>{
+  const activeSchool=window.__welfareCurrentSchool||school||{};
+  const schoolName=String(activeSchool.name||activeSchool.school_name||'School name').trim();
+  const nameNode=$('teacherProfilePrintSchoolName');
+  if(nameNode)nameNode.textContent=schoolName;
+  const logoNode=$('teacherProfilePrintLogo');
+  if(logoNode){
+   const tenantLogo=window.getWelfareTenantLogoDataUrl?.(activeSchool)||'';
+   logoNode.src=tenantLogo||'./icons/welfare-portal.svg';
+   logoNode.alt=tenantLogo?schoolName+' school crest':'Teachers Welfare Portal crest';
+  }
+  window.print();
+});
  $('tpEditContact')?.addEventListener('click',()=>wfNotice('To update official contact details, contact the Executive Administrator.'));
  renderSelectedTeacherProfile();
  // A synchronous cached render is the first response to Profile viewer navigation.
