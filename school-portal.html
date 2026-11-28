@@ -7892,5 +7892,65 @@ body:has(#login:not(.hidden)) main{margin-top:0!important;padding-top:0!importan
 }
 </style>
 
+
+<style id="welfare-header-theme-toggle-circle">
+/* Match the header theme control to the neighboring circular quick-action control. */
+header.top #themeToggle,
+.app-header-group>header.top #themeToggle{
+  box-sizing:border-box!important;
+  display:inline-flex!important;
+  flex:0 0 39px!important;
+  width:39px!important;
+  min-width:39px!important;
+  max-width:39px!important;
+  height:39px!important;
+  min-height:39px!important;
+  max-height:39px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:0!important;
+  border:1px solid rgba(232,194,91,.62)!important;
+  border-radius:50%!important;
+  background:rgba(255,255,255,.08)!important;
+  color:#f1d48b!important;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.08),0 2px 8px rgba(0,0,0,.14)!important;
+  font-size:0!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+}
+header.top #themeToggle i,
+.app-header-group>header.top #themeToggle i{
+  display:inline-block!important;
+  margin:0!important;
+  color:#f1d48b!important;
+  font-size:1.05rem!important;
+  line-height:1!important;
+}
+header.top #themeToggle:hover,
+.app-header-group>header.top #themeToggle:hover{
+  background:rgba(255,255,255,.14)!important;
+  border-color:rgba(241,212,139,.9)!important;
+}
+header.top #themeToggle:focus-visible,
+.app-header-group>header.top #themeToggle:focus-visible{
+  outline:2px solid #f1d48b!important;
+  outline-offset:2px!important;
+}
+@media(max-width:760px){
+  header.top #themeToggle,
+  .app-header-group>header.top #themeToggle{
+    flex-basis:37px!important;width:37px!important;min-width:37px!important;
+    max-width:37px!important;height:37px!important;min-height:37px!important;max-height:37px!important;
+  }
+}
+@media(max-width:430px){
+  header.top #themeToggle,
+  .app-header-group>header.top #themeToggle{
+    flex-basis:35px!important;width:35px!important;min-width:35px!important;
+    max-width:35px!important;height:35px!important;min-height:35px!important;max-height:35px!important;
+  }
+}
+</style>
+
 </body>
 </html>
