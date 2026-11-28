@@ -5319,7 +5319,7 @@ window.generateTenantWelfarePdf=async function(o){
    if(repeatHeader)pageContext.drawImage(renderedCanvas,0,repeatHeader.top,renderedCanvas.width,headerHeight,0,0,renderedCanvas.width,headerHeight);
    pageContext.drawImage(renderedCanvas,0,pageStart,renderedCanvas.width,contentHeight,0,headerHeight,renderedCanvas.width,contentHeight);
    if(pageNumber>0)pdfDocument.addPage('a4','portrait');
-   pdfDocument.addImage(pageCanvas.toDataURL('image/png'),'PNG',0,0,210,297,undefined,'FAST');
+   pdfDocument.addImage(pageCanvas.toDataURL('image/png'),'PNG',0,0,210,210*pageCanvas.height/renderedCanvas.width,undefined,'FAST');
    pageStart=pageEnd;pageNumber++;
    if(pageNumber>100)throw new Error('Statement pagination exceeded the safe page limit.');
   }
