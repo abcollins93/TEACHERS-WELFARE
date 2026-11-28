@@ -1464,7 +1464,11 @@ window.initSchoolWorkflows=async function(client,school,refresh){
     @media(max-width:760px){#teacherProfileContent{grid-template-columns:1fr!important}#teacherProfileViewer .teacher-profile-accent{border-top-left-radius:17px!important;border-top-right-radius:17px!important}#teacherProfilePrint{width:100%}}
     #teacherProfileViewer .teacher-profile-print-institutional-header{display:none}
     @media print{
-      @page{size:A4 portrait;margin:12mm 12mm 14mm}
+      @page{size:A4 portrait;margin:10mm 12mm}
+      body.teacher-profile-print-active{margin:0!important;padding:0!important;background:#fff!important}
+      body.teacher-profile-print-active> *:not(#teacherProfileViewer){display:none!important}
+      body.teacher-profile-print-active>#teacherProfileViewer{display:block!important;position:static!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;break-after:auto!important;page-break-after:auto!important}
+
       html,body{width:auto!important;max-width:none!important;background:#fff!important;color:#172b49!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
       body *{visibility:hidden!important}
       #teacherProfileViewer,#teacherProfileViewer *{visibility:visible!important}
@@ -1478,7 +1482,7 @@ window.initSchoolWorkflows=async function(client,school,refresh){
       #teacherProfileViewer .teacher-profile-print-institutional-copy h1{margin:0 0 1.5mm!important;color:#153c78!important;font-size:17pt!important;font-weight:900!important;line-height:1.2!important;overflow-wrap:anywhere!important}
       #teacherProfileViewer .teacher-profile-print-institutional-copy div{color:#8a6415!important;font-size:8pt!important;font-weight:800!important;letter-spacing:.12em!important}
       #teacherProfileContent{display:block!important;width:100%!important;max-width:none!important}
-      #teacherProfileContent>article{display:block!important;width:100%!important;max-width:none!important;margin:0 0 6mm!important;box-sizing:border-box!important;break-inside:avoid!important;page-break-inside:avoid!important;box-shadow:none!important}
+      #teacherProfileContent>article{display:block!important;width:100%!important;max-width:none!important;margin:0 0 4mm!important;box-sizing:border-box!important;break-inside:avoid!important;page-break-inside:avoid!important;box-shadow:none!important}#teacherProfileContent>article:last-child{margin-bottom:0!important}
       #teacherProfileContent .teacher-profile-accent .tp-fields,
       #teacherProfileContent #tpFinanceRows{break-inside:avoid!important;page-break-inside:avoid!important}
       #teacherProfileContent .tp-field,
@@ -1572,7 +1576,19 @@ window.initSchoolWorkflows=async function(client,school,refresh){
    logoNode.src=tenantLogo||'./icons/welfare-portal.svg';
    logoNode.alt=tenantLogo?schoolName+' school crest':'Teachers Welfare Portal crest';
   }
-  window.print();
+  const viewer=$('teacherProfileViewer');
+  if(!viewer||!viewer.parentNode){window.print();return;}
+  const originalParent=viewer.parentNode;
+  const originalNext=viewer.nextSibling;
+  const restoreViewer=()=>{
+   if(originalParent)originalParent.insertBefore(viewer,originalNext&&originalNext.parentNode===originalParent?originalNext:null);
+   document.body.classList.remove('teacher-profile-print-active');
+   window.removeEventListener('afterprint',restoreViewer);
+  };
+  document.body.classList.add('teacher-profile-print-active');
+  document.body.appendChild(viewer);
+  window.addEventListener('afterprint',restoreViewer,{once:true});
+  try{window.print();}catch(error){restoreViewer();throw error;}
 });
  $('tpEditContact')?.addEventListener('click',()=>wfNotice('To update official contact details, contact the Executive Administrator.'));
  renderSelectedTeacherProfile();
