@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 window.__welfareWorkflowBundleState='loading';
-window.__welfareWorkflowBundleVersion='20261122-sidebar-navigation-v25';
+window.__welfareWorkflowBundleVersion='20261128-multischool-performance-v26';
 const $=id=>document.getElementById(id);
 const ensurePrimaryFundBalanceCard=()=>{
  const value=$('netTotal'),card=value?.closest('.metric');
