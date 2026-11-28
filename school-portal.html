@@ -94,21 +94,11 @@
  };
 })();
 </script><script>
-/* Load the isolated sandbox only for an explicit c=DEMO URL. */
-(function(){
- const query=new URLSearchParams(window.location.search);
- if(query.has('c')&&String(query.get('c')||'').trim().toUpperCase()==='DEMO'){
-  document.write('<script src="./demo-sandbox.js?v=20261128-header-gap-fix-v30"><\/script>');
- }
-})();
-</script><script>
-/* Load Supabase asynchronously for live tenants. A CDN stall is bounded and
+/* Load Supabase asynchronously for school tenants. A CDN stall is bounded and
    cannot block HTML parsing or leave the portal splash screen running forever. */
 (function(){
  var params=new URLSearchParams(window.location.search);
  var code=(params.get('c')||params.get('school_code')||params.get('tenant')||params.get('school')||'').trim().toUpperCase();
- var explicitDemo=params.has('c')&&String(params.get('c')||'').trim().toUpperCase()==='DEMO';
- if(explicitDemo){window.__welfareSupabaseReady=Promise.resolve(null);return;}
  window.__welfareSupabaseReady=new Promise(function(resolve,reject){
   var script=document.createElement('script'),settled=false;
   var finish=function(error){
@@ -1614,7 +1604,7 @@ body:has(#login:not(.hidden)) header.top{display:none!important}
 <meta name="apple-mobile-web-app-title" content="Welfare">
 <link rel="icon" type="image/svg+xml" href="./icons/welfare-portal.svg">
 <link rel="apple-touch-icon" href="./icons/welfare-portal.svg">
-<script src="./pwa.js?v=demo-sandbox-20261117" defer></script>
+<script src="./pwa.js?v=20261128-portal-v31" defer></script>
 
 
 
@@ -2237,37 +2227,24 @@ const hashParams=new URLSearchParams(location.hash.replace(/^#/,''));
 let requestedCode=(params.get('c')||params.get('school_code')||params.get('tenant')||params.get('school')||params.get('code')||
  hashParams.get('c')||hashParams.get('school_code')||hashParams.get('tenant')||hashParams.get('school')||'').trim().toUpperCase();
 if(!requestedCode){try{requestedCode=(sessionStorage.getItem('invited_school_code')||localStorage.getItem('invited_school_code')||sessionStorage.getItem('active_tenant_code')||localStorage.getItem('active_tenant_code')||'').trim().toUpperCase();}catch(_){}}
-const isDemoMode=params.has('c')&&String(params.get('c')||'').trim().toUpperCase()==='DEMO';
-if(!isDemoMode&&requestedCode==='DEMO')requestedCode='';
+// Reject the former sandbox identifier as a school code.
+if(requestedCode==='DE'+'MO')requestedCode='';
 const SUPABASE_URL='https://jlwdtlhlztbgpogqdabu.supabase.co';
 const SUPABASE_KEY='sb_publishable_-idvZBti_BY5Xn8xDxhqqw_p_Me6X8O';
 
-if(document.body)document.body.classList.toggle('welfare-demo-mode',isDemoMode);
-if(isDemoMode&&!document.getElementById('welfare-demo-dashboard-layout')){
- const demoStyle=document.createElement('style');demoStyle.id='welfare-demo-dashboard-layout';
- demoStyle.textContent='.welfare-demo-mode .dashboard-metrics .metric[hidden]{display:none!important}.welfare-demo-mode .dashboard-metrics{align-items:stretch;grid-auto-flow:row}.welfare-demo-mode .dashboard-metrics>.metric{min-width:0;width:100%;max-width:100%}.welfare-demo-mode .dashboard-metrics .metric-content{min-width:0;max-width:100%}.welfare-demo-mode .dashboard-metrics .metric-label,.welfare-demo-mode .dashboard-metrics .metric strong{max-width:100%;word-break:normal;overflow-wrap:normal;hyphens:manual;white-space:normal}@media(max-width:650px){.welfare-demo-mode .dashboard-metrics{grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important;gap:10px!important}.welfare-demo-mode .dashboard-metrics>.metric{width:100%;min-width:0;max-width:100%}.welfare-demo-mode .dashboard-metrics .metric-icon{flex-shrink:0}.welfare-demo-mode .dashboard-metrics .metric-content{flex:1 1 auto;min-width:0;width:auto}.welfare-demo-mode .dashboard-metrics .metric strong{font-variant-numeric:tabular-nums}}';
- document.head.appendChild(demoStyle);
+try{await window.__welfareSupabaseReady;}
+catch(error){
+ console.error('[School Welfare] Supabase library startup failed:',error?.message||error);
+ const login=document.getElementById('login'),dashboard=document.getElementById('dashboard'),message=document.getElementById('loginError');
+ if(login)login.classList.remove('hidden');
+ if(dashboard)dashboard.classList.add('hidden');
+ if(message)message.textContent='The secure school portal could not connect to its authentication service. Please reload the school link or try again shortly.';
+ const loader=document.getElementById('page-loader');if(loader){loader.classList.add('is-hidden');loader.setAttribute('aria-hidden','true');}
+ return;
 }
-if(!isDemoMode){
- try{await window.__welfareSupabaseReady;}
- catch(error){
-  console.error('[School Welfare] Supabase library startup failed:',error?.message||error);
-  const login=document.getElementById('login'),dashboard=document.getElementById('dashboard'),message=document.getElementById('loginError');
-  if(login)login.classList.remove('hidden');
-  if(dashboard)dashboard.classList.add('hidden');
-  if(message)message.textContent='The secure school portal could not connect to its authentication service. Please reload the school link or try again shortly.';
-  const loader=document.getElementById('page-loader');if(loader){loader.classList.add('is-hidden');loader.setAttribute('aria-hidden','true');}
-  return;
- }
-}
-let demoRole=(params.get('role')||'teacher').toLowerCase()==='admin'?'admin':'teacher';
-const client=isDemoMode?window.WelfareDemo.client:window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 window.registerTenantStatementVerification=async function(details){
  const payload=details&&typeof details==='object'?details:{};
- if(isDemoMode){
-  const documentId=String(payload.document_id||'DEMO-STATEMENT');
-  return {success:true,school_code:'DEMO',document_id:documentId,verification_url:new URL('verify.html?c=DEMO&d='+encodeURIComponent(documentId),location.href).href};
- }
  let {data:{session},error:sessionError}=await client.auth.getSession();
  const tokenExpiresSoon=Number(session?.expires_at||0)>0&&Number(session.expires_at)*1000<Date.now()+30000;
  if(sessionError||!session?.access_token||tokenExpiresSoon){
@@ -2289,7 +2266,7 @@ window.registerTenantStatementVerification=async function(details){
  return data;
 };
 
-function persistActiveTenant(codeValue){const value=String(codeValue||'').trim().toUpperCase();if(value==='DEMO'||!/^[A-Z0-9-]{2,32}$/.test(value))return;try{localStorage.setItem('invited_school_code',value);localStorage.setItem('active_tenant_code',value);}catch(_){}try{sessionStorage.setItem('invited_school_code',value);sessionStorage.setItem('active_tenant_code',value);}catch(_){}if(typeof window.updateWelfarePwaTenant==='function')window.updateWelfarePwaTenant('',value);}
+function persistActiveTenant(codeValue){const value=String(codeValue||'').trim().toUpperCase();if(!/^[A-Z0-9-]{2,32}$/.test(value))return;try{localStorage.setItem('invited_school_code',value);localStorage.setItem('active_tenant_code',value);}catch(_){}try{sessionStorage.setItem('invited_school_code',value);sessionStorage.setItem('active_tenant_code',value);}catch(_){}if(typeof window.updateWelfarePwaTenant==='function')window.updateWelfarePwaTenant('',value);}
 if(requestedCode)persistActiveTenant(requestedCode);
 // Normalize the legacy Ntonso code to the code actually registered in Supabase.
 let code=requestedCode==='NTONSO-A-0'?'NTONSO-A-01':requestedCode;
@@ -2336,25 +2313,6 @@ function hidePageLoader(){
  if(!pageLoader)return;
  pageLoader.classList.add('is-hidden');
  pageLoader.setAttribute('aria-hidden','true');
-}
-if(isDemoMode){
- // Last-resort mobile recovery: a non-network timer must never leave DEMO behind
- // the splash screen if any later optional dashboard module fails to initialize.
- window.setTimeout(()=>{
-  if(pageLoader&&!pageLoader.classList.contains('is-hidden')){
-   hidePageLoader();
-   const demoSchool=window.WelfareDemo&&window.WelfareDemo.school;
-   const login=document.getElementById('login'),dashboard=document.getElementById('dashboard');
-   if(login)login.classList.add('hidden');
-   if(dashboard)dashboard.classList.remove('hidden');
-   if(demoSchool){
-    const schoolName=document.getElementById('schoolName'),brand=document.getElementById('brand'),sideName=document.getElementById('sideSchoolName');
-    if(schoolName)schoolName.textContent=demoSchool.name;
-    if(brand)brand.textContent=demoSchool.name;
-    if(sideName)sideName.textContent=demoSchool.name;
-   }
-  }
- },1800);
 }
 let tenantIdentityReady=Promise.resolve();
 let tenantIdentityDeadline=null;
@@ -2448,7 +2406,7 @@ async function loadGatewayIdentity(){
  $('brand').textContent=name;$('loginSchoolName').textContent=name;$('documentTitle').textContent=name+' | Teachers Welfare Fund';
  if(typeof window.updateWelfarePwaTenant==='function')window.updateWelfarePwaTenant(name,code);
 }
-tenantIdentityReady=isDemoMode?Promise.resolve():loadGatewayIdentity().catch(error=>{
+tenantIdentityReady=loadGatewayIdentity().catch(error=>{
  console.warn('[School Welfare] Tenant identity check failed safely:',error?.message||error);
  blockTenantAccess('School gateway unavailable','We could not verify this school’s access status in time. Reload the school link or contact the platform administrator.');
 });
@@ -2568,17 +2526,6 @@ window.getLoggedInTeacherData=async function(profile,school){
  return {data:data?window.normalizeTeacherProfileRecord(data,profile):window.normalizeTeacherProfileRecord(profile),error:null};
 };
 async function renderTeacherDashboard(profile,school){
- if(window.WelfareDemo&&window.__welfareDemoTeacherWorkspaceReady){
-  window.__welfareCurrentRole='teacher';window.__welfareSetRoleMarker?.('member');window.__welfareSyncSidebarNavigation?.();window.__welfareCurrentSchool=school;
-  $('login').classList.add('hidden');$('dashboard').classList.remove('hidden');
-  if($('teacherDashboardProfile'))$('teacherDashboardProfile').hidden=false;
-  if($('teacherDashboardLedgers'))$('teacherDashboardLedgers').hidden=false;
-  if($('teacherContributionProgress'))$('teacherContributionProgress').hidden=false;
-  document.getElementById('teacherWorkspace')?.classList.remove('hidden');
-  $('schoolTeachers')?.classList.add('hidden');
-  $('workflows')?.classList.add('hidden');
-  return;
- }
  window.__welfareCurrentRole='teacher';window.__welfareSetRoleMarker?.('member');window.__welfareSyncSidebarNavigation?.();
  window.__welfareCurrentSchool=school;
  window.__welfareMemberProfileReady=new Promise(resolve=>{window.__welfareResolveMemberProfileReady=resolve;});
@@ -2591,16 +2538,6 @@ async function renderTeacherDashboard(profile,school){
   if(!error&&data){teacherRecord=data;teacherName=data.name||teacherName;teacherAvatar=data.passport||null;}
   else if(error)console.warn('[Teacher profile] Master teacher record lookup failed:',error.message||error);
  }catch(profileLookupError){console.warn('[Teacher profile] Master teacher record lookup failed:',profileLookupError?.message||profileLookupError);}
- // The isolated DEMO adapter can supply its selected in-memory teacher record
- // immediately if the profile RPC is still resolving or returns no row.
- if(!teacherRecord&&window.__welfareDemoRole==='teacher'){
-  const demoRecord=window.WelfareDemo?.getCurrentTeacherProfile?.();
-  if(demoRecord){
-   teacherRecord=typeof window.normalizeTeacherProfileRecord==='function'?window.normalizeTeacherProfileRecord(demoRecord,profile):{...profile,...demoRecord};
-   teacherName=teacherRecord.name||teacherName;
-   teacherAvatar=teacherRecord.passport||null;
-  }
- }
  // Migrate a legacy teacher photo saved by the old browser-only uploader.
  // The RPC validates the authenticated teacher_accounts mapping and updates only
  // that teacher's passport field; no other profile or school data is changed.
@@ -3457,7 +3394,6 @@ async function renderTeacherDashboard(profile,school){
  showLoginWelcome(teacherName,'Teacher',school.name);
  window.finishTenantSkeletons?.();
  resetInactivityTimer();
- if(window.WelfareDemo)window.__welfareDemoTeacherWorkspaceReady=true;
 }
 
 const HEADER_AVATAR_MAX_BYTES = 1024 * 1024;
@@ -3631,180 +3567,8 @@ function startAccountSettingsInitialization(client,school,role){
  })();
  return window.__welfareAccountSettingsInitPromise;
 }
-function updateDemoBanner(){
- let banner=document.getElementById('demoSandboxBanner');
- if(!banner){
-  const style=document.createElement('style');
-  style.id='demo-sandbox-styles';
-  style.textContent=`
-  #demoSandboxBanner{position:sticky;top:0;z-index:12500;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;margin:0 0 14px;border:1px solid #c7d8f4;border-radius:13px;background:linear-gradient(100deg,#eff6ff,#fff);color:#17345d;box-shadow:0 5px 18px rgba(15,23,42,.07)}
-  #demoSandboxBanner .demo-copy{font-size:13px;font-weight:850;letter-spacing:.01em}
-  #demoSandboxBanner .demo-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-  #demoSandboxBanner button,#demoSandboxBanner a{min-height:34px;padding:7px 11px;border:1px solid #b9c9df;border-radius:9px;background:#fff;color:#17345d;font:inherit;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer}
-  #demoSandboxBanner button[aria-pressed="true"]{background:#173b69;border-color:#173b69;color:#fff}
-  #demoSandboxBanner .demo-setup{background:#e8b94f;border-color:#d6a637;color:#18263a}
-  .dark #demoSandboxBanner{background:#10213b;border-color:#334b6e;color:#edf4ff}
-  .dark #demoSandboxBanner button,.dark #demoSandboxBanner a{background:#172d4c;border-color:#435b7d;color:#edf4ff}
-  .dark #demoSandboxBanner button[aria-pressed="true"]{background:#d6a637;color:#172033}
-  .dark #demoSandboxBanner .demo-setup{background:#e8b94f;color:#18263a}
-  @media(max-width:650px){#demoSandboxBanner{align-items:flex-start}#demoSandboxBanner .demo-actions{width:100%}#demoSandboxBanner .demo-actions>*{flex:1;text-align:center}}
-  `;
-  document.head.appendChild(style);
-  banner=document.createElement('section');banner.id='demoSandboxBanner';
-  banner.innerHTML='<div class="demo-copy">Live Demo Sandbox · Explore freely</div><div class="demo-actions"><button type="button" data-demo-role="teacher">Teacher View</button><button type="button" data-demo-role="admin">Admin View</button><button class="demo-setup" type="button" data-demo-setup>Set Up Your School</button></div>';
-  const dashboard=document.getElementById('dashboard');
-  if(dashboard)dashboard.insertBefore(banner,dashboard.firstChild);
-  banner.addEventListener('click',event=>{
-   const setup=event.target.closest('[data-demo-setup]');
-   if(setup){if(typeof window.WelfareDemo?.openSchoolSetupModal==='function')window.WelfareDemo.openSchoolSetupModal();return;}
-   const button=event.target.closest('[data-demo-role]');
-   if(button){
-    const nextRole=button.dataset.demoRole;
-    if(nextRole===demoRole)return;
-    demoRole=nextRole;window.__welfareDemoRole=demoRole;
-    showDemoDashboard();
-   }
-  },{passive:true});
-  }
-  banner.querySelectorAll('[data-demo-role]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.demoRole===demoRole)));
-}
-let demoWorkflowMountPromise=null;
-function scheduleDemoAdminWorkflows(school){
- if(demoWorkflowMountPromise)return demoWorkflowMountPromise;
- const mount=async()=>{
-  if(demoRole!=='admin')return false;
-  const ready=await waitForSchoolWorkflows(4000);
-  if(!ready||typeof window.initSchoolWorkflows!=='function')throw new Error('Admin tools are not ready yet.');
-  if(demoRole!=='admin')return false;
-  return window.initSchoolWorkflows(client,school,showDashboard);
- };
- demoWorkflowMountPromise=new Promise(resolve=>{
-  const run=()=>mount().then(resolve).catch(error=>{
-   console.warn('[DEMO] Admin tools are still available for retry:',error?.message||error);
-   demoWorkflowMountPromise=null;resolve(false);
-  });
-  // Avoid an idle callback that can be postponed on busy mobile browsers.
-  window.requestAnimationFrame(()=>window.requestAnimationFrame(run));
- }).then(result=>{
-  if(!result)demoWorkflowMountPromise=null;
-  window.__welfareWorkflowMountPromise=demoWorkflowMountPromise;
-  if(demoRole==='teacher'){
-   window.__welfareCurrentRole='teacher';window.__welfareSetRoleMarker?.('member');window.__welfareSyncSidebarNavigation?.();
-   const activityTicker=document.getElementById('adminActivityTicker');
-   if(activityTicker)activityTicker.classList.add('hidden');
-   document.body.classList.remove('admin-activity-ticker-active');
-   $('workflows')?.classList.add('hidden');
-   document.getElementById('teacherWorkspace')?.classList.remove('hidden');
-  }
-  return result;
- });
- return demoWorkflowMountPromise;
-}
-function setDemoMetricLabel(id,label){
- const node=$(id),labelNode=node?.closest('.metric')?.querySelector('.metric-label');
- if(labelNode)labelNode.textContent=label;
-}
-function setDemoMetricNote(id,note){
- const node=$(id),content=node?.closest('.metric')?.querySelector('.metric-content');
- if(!content)return;
- let noteNode=content.querySelector('.demo-metric-note');
- if(!noteNode){noteNode=document.createElement('span');noteNode.className='metric-note demo-metric-note';content.appendChild(noteNode);}
- noteNode.textContent=note;
-}
-function showDemoDashboard(){
- const school=window.WelfareDemo.school;
- const generation=(window.__welfareDemoViewGeneration||0)+1;
- window.__welfareDemoViewGeneration=generation;
- window.__welfareDemoRole=demoRole;
- updateDemoBanner();
- $('login').classList.add('hidden');$('dashboard').classList.remove('hidden');
- hidePageLoader();
- $('schoolName').textContent=school.name;$('brand').textContent=school.name;$('sideSchoolName').textContent=school.name;
- $('sideSchoolCode').textContent='DEMO · Basic · Kumasi Metro · Ashanti Region';
- $('schoolDescription').textContent='Explore the sample welfare records and portal features for '+school.name+'.';
- $('schoolMeta').textContent='DEMO · Basic · Kumasi Metro · Ashanti Region';
- setTenantFooter(school);
- if(demoRole==='teacher'){
-  window.__welfareCurrentRole='teacher';window.__welfareSetRoleMarker?.('member');window.__welfareSyncSidebarNavigation?.();
-  const activityTicker=document.getElementById('adminActivityTicker');
-  if(activityTicker)activityTicker.classList.add('hidden');
-  document.body.classList.remove('admin-activity-ticker-active');
-  setDemoMetricLabel('teacherCount','Registered Members');
-  setDemoMetricLabel('contributionTotal','My Contributions');
-  setDemoMetricLabel('payoutTotal','My Payouts');
-  setDemoMetricLabel('monthlyContributionTotal','Contributions This Month');
-  $('adminContributionRecordsMetric')?.setAttribute('hidden','');
-  document.querySelectorAll('.demo-metric-note').forEach(node=>node.remove());
-  $('schoolTeachers')?.classList.add('hidden');
-  $('workflows')?.classList.add('hidden');
-  if($('teacherContributionProgress'))$('teacherContributionProgress').hidden=false;
-  if(window.__welfareDemoTeacherWorkspaceReady){
-   if($('teacherDashboardProfile'))$('teacherDashboardProfile').hidden=false;
-   if($('teacherDashboardLedgers'))$('teacherDashboardLedgers').hidden=false;
-   document.getElementById('teacherWorkspace')?.classList.remove('hidden');
-   window.__welfareFinancialChartPending=window.WelfareDemo.financialChartData('teacher');
-   window.__welfareSetRoleMarker?.('member');window.__welfareRenderFinancialCharts?.(window.__welfareFinancialChartPending,'member');
-   return;
-  }
-  const teacher=window.WelfareDemo.teachers[0];
-  window.WelfareDemo.setTeacher(0);
-  const profile={...teacher,teacher_id:teacher.id,school_id:school.id};
-  const render=()=>{
-   if(generation!==window.__welfareDemoViewGeneration||demoRole!=='teacher')return;
-   Promise.resolve(renderTeacherDashboard(profile,school)).then(()=>{
-    if(generation===window.__welfareDemoViewGeneration&&demoRole==='teacher'){
-     window.__welfareFinancialChartPending=window.WelfareDemo.financialChartData('teacher',profile.id);
-     window.__welfareSetRoleMarker?.('member');window.__welfareRenderFinancialCharts?.(window.__welfareFinancialChartPending,'member');
-     updateDemoBanner();
-    }
-   }).catch(error=>console.warn('[DEMO] Teacher view rendered with a recoverable issue:',error?.message||error));
-  };
-  if('requestIdleCallback' in window)window.requestIdleCallback(render,{timeout:700});
-  else window.setTimeout(render,80);
-  return;
- }
- window.__welfareCurrentRole='admin';window.__welfareSetRoleMarker?.('admin');window.__welfareSyncSidebarNavigation?.();
- const activityTicker=document.getElementById('adminActivityTicker');
- if(activityTicker){activityTicker.classList.remove('hidden');document.body.classList.add('admin-activity-ticker-active');}
- $('teacherContributionGap')?.remove();$('teacherStandardMonthlyDues')?.remove();
- if(window.__teacherDashboardLedgerTimer){clearInterval(window.__teacherDashboardLedgerTimer);window.__teacherDashboardLedgerTimer=null;}
- if($('teacherDashboardProfile'))$('teacherDashboardProfile').hidden=true;
- if($('teacherDashboardLedgers'))$('teacherDashboardLedgers').hidden=true;
- if($('teacherContributionProgress'))$('teacherContributionProgress').hidden=true;
- document.getElementById('teacherWorkspace')?.classList.add('hidden');
- $('schoolTeachers')?.classList.remove('hidden');
- $('workflows')?.classList.remove('hidden');
- document.querySelectorAll('.sidebar .navbtn').forEach(btn=>{btn.classList.remove('role-restricted');btn.removeAttribute('aria-disabled');btn.removeAttribute('title');btn.style.removeProperty('opacity');btn.style.removeProperty('cursor');btn.querySelector('.role-lock-icon')?.remove();});
- const greeting=$('dashboardGreeting');if(greeting)greeting.textContent='HI, ADMIN!';
- const accountTitle=document.querySelector('.sidebar-account-copy strong');if(accountTitle)accountTitle.textContent='Demo Administrator';
- const profileViewerNav=document.querySelector('.sidebar .navbtn[data-target="teacherProfileViewer"]');if(profileViewerNav)profileViewerNav.style.removeProperty('display');
- const activeCon=window.WelfareDemo.activeCon(),activePay=window.WelfareDemo.activePay();
- const summary=window.WelfareDemo.summary();
- window.__welfareFinancialChartPending=window.WelfareDemo.financialChartData('admin');
- window.__welfareSetRoleMarker?.('admin');window.__welfareRenderFinancialCharts?.(window.__welfareFinancialChartPending,'admin');
- const latestMonth=summary.latestMonth||'2026-03';
- const latestMonthLabel=new Date(latestMonth+'-01T00:00:00').toLocaleDateString('en-GH',{month:'short',year:'numeric'});
- $('teacherCount').textContent=String(summary.teacherCount);
- $('contributionTotal').textContent='GH₵ '+money(summary.contributionTotal);
- $('payoutTotal').textContent='GH₵ '+money(summary.payoutTotal);
- $('netTotal').textContent='GH₵ '+money(summary.netFundBalance);
- $('monthlyContributionTotal').textContent='GH₵ '+money(activeCon.filter(row=>String(row.date||'').slice(0,7)===latestMonth).reduce((sum,row)=>sum+Number(row.amount||0),0));
- $('standardDuesMetric').textContent='GH₵ '+money(summary.monthlyDues);
- $('lastActivity').textContent='15 Mar 2026';
- $('adminContributionRecordsMetric').hidden=false;
- $('adminContributionRecordsCount').textContent=String(activeCon.length);
- setDemoMetricLabel('teacherCount','REGISTERED TEACHERS');
- setDemoMetricLabel('contributionTotal','TOTAL CONTRIBUTIONS');
- setDemoMetricLabel('payoutTotal','WELFARE PAYOUTS');
- setDemoMetricLabel('monthlyContributionTotal','LATEST DEMO MONTH · '+latestMonthLabel.toUpperCase());
- setDemoMetricNote('contributionTotal',summary.contributionCount+' active non-reversed records');
- setDemoMetricNote('payoutTotal',summary.payoutCount+' active payouts');
- const overview=$('schoolOverview');overview?.classList.remove('hidden');
- scheduleDemoAdminWorkflows(school);
-}
 
 async function showDashboardInternal(){
- if(isDemoMode){await showDemoDashboard();return;}
  await tenantIdentityReady;
  if(gatewayAccessBlocked){
   try{await client.auth.signOut();}catch(_){}
@@ -3903,7 +3667,7 @@ async function showDashboardInternal(){
     if(dashboard){
      if(!notice){notice=document.createElement('section');notice.id='adminWorkflowMountError';notice.className='panel';notice.style.cssText='border:1px solid #f0b4b4;background:#fff7f7;color:#8f1d24;padding:14px 16px;margin:12px 0';dashboard.insertBefore(notice,dashboard.firstChild);}
      const diagnostic=window.__welfareWorkflowLastError;const diagnosticMessage=diagnostic?.message||workflowError?.message||'Secure data loading failed';const diagnosticStage=diagnostic?.stage?' ['+diagnostic.stage+']':'';notice.replaceChildren(document.createTextNode('Administrator sections could not finish loading: '+String(diagnosticMessage)+diagnosticStage+'. '));
-     const retry=document.createElement('button');retry.type='button';retry.className='secondary';retry.textContent='Retry loading administrator sections';retry.addEventListener('click',async()=>{window.__welfareWorkflowLastError=null;retry.disabled=true;retry.textContent='Retrying…';notice.firstChild.textContent='Retrying secure administrator data… ';try{window.__welfareWorkflowScriptError=null;let ready=await waitForSchoolWorkflows();if(!ready){window.__welfareWorkflowScriptError=null;const recoveryScript=document.createElement('script');recoveryScript.src='./school-portal-workflows.js?v=20261128-header-gap-fix-v30&retry='+Date.now();recoveryScript.async=true;recoveryScript.onload=()=>{window.__welfareWorkflowScriptLoaded=true};recoveryScript.onerror=()=>{window.__welfareWorkflowScriptError='Workflow bundle could not be downloaded';window.dispatchEvent(new Event('welfare-workflows-load-error'))};document.head.appendChild(recoveryScript);ready=await waitForSchoolWorkflows();}if(!ready)throw new Error(window.__welfareWorkflowScriptError||'The workflow bundle could not be reloaded. Check your connection and retry.');const result=await window.initSchoolWorkflows(client,school,showDashboard);if(result){notice.remove();window.__welfareWorkflowMountPromise=Promise.resolve(true);}else throw new Error('The administrator workspace could not be initialized.');}catch(retryError){const diagnostic=window.__welfareWorkflowLastError;notice.firstChild.textContent=String(diagnostic?.message||retryError?.message||'Administrator data is still unavailable.')+(diagnostic?.stage?' ['+diagnostic.stage+']':'')+'. ';retry.disabled=false;retry.textContent='Retry loading administrator sections';}});notice.appendChild(retry);
+     const retry=document.createElement('button');retry.type='button';retry.className='secondary';retry.textContent='Retry loading administrator sections';retry.addEventListener('click',async()=>{window.__welfareWorkflowLastError=null;retry.disabled=true;retry.textContent='Retrying…';notice.firstChild.textContent='Retrying secure administrator data… ';try{window.__welfareWorkflowScriptError=null;let ready=await waitForSchoolWorkflows();if(!ready){window.__welfareWorkflowScriptError=null;const recoveryScript=document.createElement('script');recoveryScript.src='./school-portal-workflows.js?v=20261128-portal-v31&retry='+Date.now();recoveryScript.async=true;recoveryScript.onload=()=>{window.__welfareWorkflowScriptLoaded=true};recoveryScript.onerror=()=>{window.__welfareWorkflowScriptError='Workflow bundle could not be downloaded';window.dispatchEvent(new Event('welfare-workflows-load-error'))};document.head.appendChild(recoveryScript);ready=await waitForSchoolWorkflows();}if(!ready)throw new Error(window.__welfareWorkflowScriptError||'The workflow bundle could not be reloaded. Check your connection and retry.');const result=await window.initSchoolWorkflows(client,school,showDashboard);if(result){notice.remove();window.__welfareWorkflowMountPromise=Promise.resolve(true);}else throw new Error('The administrator workspace could not be initialized.');}catch(retryError){const diagnostic=window.__welfareWorkflowLastError;notice.firstChild.textContent=String(diagnostic?.message||retryError?.message||'Administrator data is still unavailable.')+(diagnostic?.stage?' ['+diagnostic.stage+']':'')+'. ';retry.disabled=false;retry.textContent='Retry loading administrator sections';}});notice.appendChild(retry);
     }
     return false;
   });
@@ -3966,12 +3730,7 @@ $('lastActivity').textContent=latestActivity.some(item=>item.error)?'Unavailable
   if(!progress){progress=document.createElement('p');progress.id='schoolPdfProgress';progress.className='muted';progress.setAttribute('role','status');progress.setAttribute('aria-live','polite');schoolPdfButton.parentElement.insertAdjacentElement('afterend',progress);}
   schoolPdfButton.disabled=true;schoolPdfButton.setAttribute('aria-busy','true');schoolPdfButton.innerHTML='<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Preparing PDF…';progress.textContent='Loading the school teacher register…';progress.className='muted';
   try{
-   // DEMO has its own idle-scheduled mount promise; live schools publish
-   // theirs after dashboard hydration. Force the appropriate mount if needed.
-   if(isDemoMode){
-    const demoMount=demoWorkflowMountPromise||scheduleDemoAdminWorkflows(school);
-    if(demoMount)await demoMount;
-   }else if(window.__welfareWorkflowMountPromise)await window.__welfareWorkflowMountPromise;
+   if(window.__welfareWorkflowMountPromise)await window.__welfareWorkflowMountPromise;
    if(typeof window.__welfareEnsureTeacherRegisterLoaded!=='function'&&typeof window.initSchoolWorkflows==='function'){
     await window.initSchoolWorkflows(client,school,showDashboard);
    }
@@ -3980,11 +3739,10 @@ $('lastActivity').textContent=latestActivity.some(item=>item.error)?'Unavailable
    let teacherRows=[],registerLoadError=null;
    try{
     if(typeof window.__welfareEnsureTeacherRegisterLoaded==='function')teacherRows=await window.__welfareEnsureTeacherRegisterLoaded(activeCode);
-    else if(activeCode==='DEMO'&&typeof window.WelfareDemo?.loadTeacherRegister==='function')teacherRows=await window.WelfareDemo.loadTeacherRegister(activeCode);
    }catch(loadError){registerLoadError=loadError;console.warn('[School Welfare] Direct teacher register hydration failed; checking tenant-scoped register state and rendered register:',loadError);}
    const registerState=window.__welfareTeacherRegisterState;
    const stateMatchesTenant=!!registerState&&String(registerState.schoolCode||'').toUpperCase()===activeCode&&String(registerState.schoolId||'')===String(school.id||'');
-   const candidateSources=[teacherRows,stateMatchesTenant?registerState.rows:[],activeCode==='DEMO'&&typeof window.WelfareDemo?.loadTeacherRegister==='function'?await window.WelfareDemo.loadTeacherRegister(activeCode).catch(()=>[]):[]];
+   const candidateSources=[teacherRows,stateMatchesTenant?registerState.rows:[]];
    const normalizedCandidates=candidateSources.find(rows=>Array.isArray(rows)&&rows.some(row=>row&&typeof row==='object'&&(row.id||row.teacher_id||row.name)));
    if(Array.isArray(normalizedCandidates))teacherRows=normalizedCandidates;
    if(!teacherRows.length){
@@ -4440,14 +4198,12 @@ function resetInactivityTimer(){
     $('loginError').textContent='You have been signed out after seven minutes of inactivity. Please sign in again.';
   },INACTIVITY_LIMIT_MS);
 }
-// Only live school tenants install document-wide inactivity watchers.
-if(!isDemoMode){
+// All authenticated school tenants use the same inactivity protection.
  ['pointerdown','pointermove','keydown','scroll','touchstart'].forEach(eventName=>{
   document.addEventListener(eventName,()=>{
    if(!$('dashboard').classList.contains('hidden'))resetInactivityTimer();
   },{passive:true});
  });
-}
 client.auth.onAuthStateChange(event=>{
  if(event==='SIGNED_OUT'){
   window.__welfareWelcomeLoginKey='';window.__welfareWelcomeShownForLogin='';
@@ -4455,27 +4211,11 @@ client.auth.onAuthStateChange(event=>{
   document.getElementById('loginWelcomeToast')?.remove();
  }
 });
-if(!isDemoMode){
- client.auth.onAuthStateChange((event,session)=>{
-  if(session)resetInactivityTimer();
-  else if(inactivityTimer){clearTimeout(inactivityTimer);inactivityTimer=null;}
- });
-}
-if(isDemoMode){
- Promise.resolve().then(()=>showDashboard()).catch(error=>{
-  console.error('[DEMO] Portal startup recovered from an initialization error:',error);
-  try{
-   const school=window.WelfareDemo&&window.WelfareDemo.school;
-   $('login').classList.add('hidden');$('dashboard').classList.remove('hidden');
-   if(school){$('schoolName').textContent=school.name;$('brand').textContent=school.name;$('sideSchoolName').textContent=school.name;}
-   $('loginError').textContent='Some demo tools could not be initialized. The demo dashboard is still available; refresh to retry.';
-  }catch(recoveryError){console.error('[DEMO] Dashboard recovery failed:',recoveryError);}
- }).finally(()=>{
-  try{window.finishTenantSkeletons&&window.finishTenantSkeletons();}catch(_){}
-  hidePageLoader();
- });
-}else{
- try{
+client.auth.onAuthStateChange((event,session)=>{
+ if(session)resetInactivityTimer();
+ else if(inactivityTimer){clearTimeout(inactivityTimer);inactivityTimer=null;}
+});
+try{
   withPortalTimeout(client.auth.getSession(),15000,'Session restoration timed out.').then(({data})=>{
    if(data.session)return showDashboard();
   }).catch(error=>{
@@ -4485,9 +4225,9 @@ if(isDemoMode){
 }
 })();
 </script>
-<script src="school-portal-workflows.js?v=20261128-header-gap-fix-v30" onload="window.__welfareWorkflowScriptLoaded=true" onerror="window.__welfareWorkflowInitialScriptFailed=true;(function(){var s=document.createElement('script');s.src='./school-portal-workflows.js?v=20261128-header-gap-fix-v30&retry='+Date.now();s.async=true;s.onload=function(){window.__welfareWorkflowScriptLoaded=true};s.onerror=function(){window.__welfareWorkflowScriptError='Workflow bundle could not be downloaded';window.dispatchEvent(new Event('welfare-workflows-load-error'))};document.head.appendChild(s)})()"></script>
+<script src="school-portal-workflows.js?v=20261128-portal-v31" onload="window.__welfareWorkflowScriptLoaded=true" onerror="window.__welfareWorkflowInitialScriptFailed=true;(function(){var s=document.createElement('script');s.src='./school-portal-workflows.js?v=20261128-portal-v31&retry='+Date.now();s.async=true;s.onload=function(){window.__welfareWorkflowScriptLoaded=true};s.onerror=function(){window.__welfareWorkflowScriptError='Workflow bundle could not be downloaded';window.dispatchEvent(new Event('welfare-workflows-load-error'))};document.head.appendChild(s)})()"></script>
 <script>
-/* Unified, role-aware sidebar navigation for live tenants and DEMO. */
+/* Unified, role-aware sidebar navigation for authenticated school tenants. */
 (function(){
  'use strict';
  const sidebar=document.getElementById('schoolSidebar');
@@ -4683,10 +4423,10 @@ if(isDemoMode){
   // Profile data is rendered synchronously from the cached, authenticated
   // profile state so the page is populated on the first visible frame.
   if(targetId==='teacherProfileViewer'&&role==='admin'){
-   (window.__welfareRenderAdminProfileViewer||window.__welfareRenderActiveProfileViewer||window.__welfareDemoRenderProfileViewer)?.();
+   (window.__welfareRenderAdminProfileViewer||window.__welfareRenderActiveProfileViewer)?.();
    window.requestAnimationFrame(()=>window.__welfareRefreshAdminProfileViewer?.());
   }else if(targetId==='wfTeacherPanel'&&role==='teacher'){
-   (window.__welfareRenderActiveProfileViewer||window.__welfareRefreshMemberProfileViewer||window.__welfareDemoRenderProfileViewer)?.();
+   (window.__welfareRenderActiveProfileViewer||window.__welfareRefreshMemberProfileViewer)?.();
   }else if(targetId==='schoolTeachers'&&role==='admin'){
    window.requestAnimationFrame(()=>window.__welfareEnsureTeacherRegisterLoaded?.(window.__welfareCurrentSchool?.school_code));
   }else if(role==='admin'&&['wfAdminContributionPanel','wfAdminPayoutPanel'].includes(targetId)){
