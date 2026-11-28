@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_VERSION='twf-pwa-shell-v60-member-pdf-row-pagination';
+const CACHE_VERSION='twf-pwa-shell-v61-multischool-performance';
 const STATEMENT_CACHE='twf-cached-statements-v1';
 const NETWORK_TIMEOUT_MS=8000;
 const STATIC_TIMEOUT_MS=6500;
@@ -33,7 +33,7 @@ const SHELL_ASSETS=[
  './offline.html',
  './manifest.json',
  './pwa.js',
- './school-portal-workflows.js?v=20261128-portal-v31',
+ './school-portal-workflows.js?v=20261128-multischool-v26',
  './icons/welfare-portal.svg'
 ];
 const CDN_ASSETS=[
