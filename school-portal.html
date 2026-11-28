@@ -7754,5 +7754,53 @@ html body:not(:has(#login:not(.hidden))) main{
 body:has(#login:not(.hidden)) main{margin-top:0!important;padding-top:0!important}
 </style>
 
+
+<style id="teachers-members-desktop-width-balance-2026-11-28">
+/* Teachers & Members is a third grid item after the dashboard's sidebar/content
+   pair. Span both desktop columns so it cannot auto-place into the narrow sidebar
+   column and leave the remaining row empty. Mobile layout remains unchanged. */
+@media (min-width:951px){
+  #dashboard .dash-layout > #schoolTeachers{
+    grid-column:1 / -1!important;
+    justify-self:stretch!important;
+    align-self:start!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+  }
+  #dashboard #schoolTeachers #workflows,
+  #dashboard #schoolTeachers #wfTeacherRegisterPanel,
+  #dashboard #schoolTeachers .wf-teacher-register-table{
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+  }
+  #dashboard #schoolTeachers #wfTeacherSearch{
+    width:min(100%,460px)!important;
+    max-width:460px!important;
+  }
+  #dashboard #schoolTeachers #wfBulkTeacherCard{
+    width:100%!important;
+    max-width:none!important;
+  }
+  #dashboard #schoolTeachers #wfTeacherRegisterPanel #wfTeacher{
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    column-gap:18px!important;
+    row-gap:12px!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+}
+@media (min-width:1280px){
+  #dashboard #schoolTeachers #wfTeacherRegisterPanel #wfTeacher{
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    column-gap:20px!important;
+    row-gap:13px!important;
+  }
+}
+</style>
+
 </body>
 </html>
