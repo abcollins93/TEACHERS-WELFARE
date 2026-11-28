@@ -1497,24 +1497,24 @@ window.initSchoolWorkflows=async function(client,school,refresh){
       #teacherProfileContent .tp-finance{break-inside:avoid!important;page-break-inside:avoid!important}
       #teacherProfileContent .teacher-contact-card-foot{display:none!important}
 
-      /* Reclaim vertical space without reducing any printed font sizes. */
-      #teacherProfileViewer .teacher-profile-print-institutional-header{gap:12px!important;margin-bottom:2.5mm!important;padding-bottom:2mm!important}
-      #teacherProfileViewer .teacher-profile-print-institutional-header img{width:22mm!important;height:22mm!important;flex-basis:22mm!important}
-      #teacherProfileViewer .teacher-profile-print-title{margin-bottom:3mm!important;padding-bottom:1.5mm!important}
-      #teacherProfileContent>article{margin-bottom:2.5mm!important}
-      #teacherProfileContent>article.teacher-profile-card-rose{padding:15px!important}
-      #teacherProfileContent>article.teacher-profile-card-rose #tpAvatar{width:88px!important;height:88px!important;margin:10px auto 9px!important}
-      #teacherProfileContent>article.teacher-profile-card-rose .teacher-profile-meta-grid{gap:10px!important;margin-top:12px!important;padding-top:10px!important}
-      #teacherProfileContent>article.teacher-personal-contact-card{padding:15px!important}
-      #teacherProfileContent .teacher-contact-card-head{gap:8px!important;margin-bottom:9px!important}
-      #teacherProfileContent .teacher-personal-contact-card .tp-fields{gap:7px!important}
-      #teacherProfileContent .teacher-personal-contact-card .tp-field{padding:9px 11px!important}
-      #teacherProfileContent .teacher-personal-contact-card .tp-field small{margin-bottom:4px!important}
-      #teacherProfileContent>article.teacher-professional-details-card{padding:15px!important;margin-bottom:0!important;break-inside:avoid!important;page-break-inside:avoid!important}
-      #teacherProfileContent .teacher-professional-card-head{gap:8px!important;margin-bottom:9px!important}
-      #teacherProfileContent .teacher-professional-details-card .tp-fields{gap:7px!important}
-      #teacherProfileContent .teacher-professional-details-card .tp-field{padding:9px 11px!important}
-      #teacherProfileContent .teacher-professional-details-card .tp-field small{margin-bottom:4px!important}
+      /* Redistribute the available first-page height without changing printed font sizes. */
+      #teacherProfileViewer .teacher-profile-print-institutional-header{gap:14px!important;margin-bottom:3.5mm!important;padding-bottom:2.5mm!important}
+      #teacherProfileViewer .teacher-profile-print-institutional-header img{width:23.5mm!important;height:23.5mm!important;flex-basis:23.5mm!important}
+      #teacherProfileViewer .teacher-profile-print-title{margin-bottom:4.25mm!important;padding-bottom:1.75mm!important}
+      #teacherProfileContent>article{margin-bottom:3.5mm!important;break-inside:avoid!important;page-break-inside:avoid!important}
+      #teacherProfileContent>article.teacher-profile-card-rose{padding:17px!important}
+      #teacherProfileContent>article.teacher-profile-card-rose #tpAvatar{width:92px!important;height:92px!important;margin:12px auto 10px!important}
+      #teacherProfileContent>article.teacher-profile-card-rose .teacher-profile-meta-grid{gap:12px!important;margin-top:14px!important;padding-top:12px!important}
+      #teacherProfileContent>article.teacher-personal-contact-card{padding:17px!important}
+      #teacherProfileContent .teacher-contact-card-head{gap:9px!important;margin-bottom:11px!important}
+      #teacherProfileContent .teacher-personal-contact-card .tp-fields{gap:8px!important}
+      #teacherProfileContent .teacher-personal-contact-card .tp-field{padding:10px 11px!important}
+      #teacherProfileContent .teacher-personal-contact-card .tp-field small{margin-bottom:5px!important}
+      #teacherProfileContent>article.teacher-professional-details-card{padding:17px!important;margin-bottom:0!important;break-inside:avoid!important;page-break-inside:avoid!important}
+      #teacherProfileContent .teacher-professional-card-head{gap:9px!important;margin-bottom:11px!important}
+      #teacherProfileContent .teacher-professional-details-card .tp-fields{gap:8px!important}
+      #teacherProfileContent .teacher-professional-details-card .tp-field{padding:10px 11px!important}
+      #teacherProfileContent .teacher-professional-details-card .tp-field small{margin-bottom:5px!important}
       #teacherProfileContent>article.teacher-profile-accent-purple{margin-top:0!important;break-before:page!important;page-break-before:always!important;break-inside:avoid!important;page-break-inside:avoid!important}
     }
    
