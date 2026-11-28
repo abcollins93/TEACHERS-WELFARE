@@ -7608,7 +7608,12 @@ body.sidebar-open{overflow:hidden!important}
   window.addEventListener('resize',schedule,{passive:true});
   window.addEventListener('orientationchange',schedule,{passive:true});
   if('MutationObserver' in window){
-    new MutationObserver(attach).observe(document.documentElement,{childList:true,subtree:true});
+    new MutationObserver(()=>{
+     // Ignore dashboard mutations unless the fixed header group is replaced.
+     if(group&&group.isConnected)return;
+     const candidate=document.querySelector('.app-header-group');
+     if(candidate!==group)attach();
+   }).observe(document.documentElement,{childList:true,subtree:true});
   }
 })();
 </script>
