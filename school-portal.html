@@ -3104,9 +3104,9 @@ async function renderTeacherDashboard(profile,school){
  if(existingStandardCard)existingStandardCard.insertAdjacentElement('afterend',teacherDuesCard);
  $('teacherStandardMonthlyDuesAmount').textContent=teacherStandardDuesError?'Unavailable':'GH₵ '+money(teacherStandardDues||0);
 
- // Member-only contribution gap card. It uses the authenticated personal feed,
- // the member's registration month (or their first active contribution month),
- // and the school's configured monthly dues rate. Reversed entries are excluded.
+ // Member-only current-year contribution status card. It uses the authenticated
+ // personal feed, the member's registration/start month, and the active monthly
+ // dues rate. Only active, non-reversed contribution records are counted.
  const teacherGapCard=document.createElement('div');
  teacherGapCard.id='teacherContributionGap';
  teacherGapCard.className='metric metric-featured metric-member-arrears';
