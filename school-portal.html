@@ -3248,7 +3248,7 @@ async function renderTeacherDashboard(profile,school){
   };
   const {yearPaid}=calculateProgress();
   const expected=safeMonthlyDues*elapsedMonths;
-  const ratio=expected>0?yearPaid/expected:1;
+  const ratio=expected>0?yearPaid/expected:0;
   const percent=Number.isFinite(ratio)?Math.round(ratio*100):0;
   const fill=$('teacherProgressFill'),bar=$('teacherProgressBar');
   card.classList.remove('is-on-track','is-complete');
