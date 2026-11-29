@@ -3164,11 +3164,15 @@ async function renderTeacherDashboard(profile,school){
   const schoolContext=window.schoolSettings||window.__welfareCurrentSchool||{};
   const fundStartCandidates=[
    schoolContext.active_fund_start_date,schoolContext.activeFundStartDate,
+   schoolContext.active_fund_start,schoolContext.activeFundStart,
    schoolContext.fund_start_date,schoolContext.fundStartDate,
+   schoolContext.fund_start,schoolContext.fundStart,
    schoolContext.welfare_fund_start_date,schoolContext.welfareFundStartDate,
    schoolContext.contribution_start_date,schoolContext.contributionStartDate,
+   schoolContext.contribution_start,schoolContext.contributionStart,
    schoolContext.fund_start_month,schoolContext.fundStartMonth,
-   schoolContext.welfare_start_date,schoolContext.welfareStartDate
+   schoolContext.welfare_start_date,schoolContext.welfareStartDate,
+   schoolContext.start_date,schoolContext.startDate
   ];
   const contributionMonthKey=row=>{
    // Prefer the date that identifies the contribution's covered/paid month.
@@ -3181,8 +3185,8 @@ async function renderTeacherDashboard(profile,school){
    }
    return '';
   };
-  const membershipStartMonthKey=membershipDateCandidates.map(monthKeyFromDate).find(Boolean)||'';
-  const activeFundStartMonthKey=fundStartCandidates.map(monthKeyFromDate).find(Boolean)||'';
+  const membershipStartMonthKey=membershipDateCandidates.map(monthKeyFromDate).filter(Boolean).sort()[0]||'';
+  const activeFundStartMonthKey=fundStartCandidates.map(monthKeyFromDate).filter(Boolean).sort()[0]||'';
   const explicitAnchors=[membershipStartMonthKey,activeFundStartMonthKey].filter(Boolean).sort();
   const firstActiveMonth=activeRows.map(contributionMonthKey).filter(Boolean).sort()[0]||'';
   // If neither configured anchor exists, use the earliest active ledger month.
