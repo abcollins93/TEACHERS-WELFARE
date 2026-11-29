@@ -3155,11 +3155,20 @@ async function renderTeacherDashboard(profile,school){
   const now=new Date();
   const currentMonthKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
   const activeRows=teacherContributionRows.filter(row=>isMyTeacherContribution(row)&&isActiveTeacherContribution(row));
-  // Use explicit membership/join dates only. Generic created_at timestamps
-  // can reflect a later profile migration and must not truncate older dues history.
+  // Use the earliest valid membership or active-fund start anchor. A later
+  // profile registration/migration date must not shorten the dues period.
   const membershipDateCandidates=[
    teacherRecord?.registration_date,teacherRecord?.joined_at,teacherRecord?.registered_at,teacherRecord?.date_registered,
    profile?.registration_date,profile?.joined_at,profile?.registered_at,profile?.date_registered
+  ];
+  const schoolContext=window.schoolSettings||window.__welfareCurrentSchool||{};
+  const fundStartCandidates=[
+   schoolContext.active_fund_start_date,schoolContext.activeFundStartDate,
+   schoolContext.fund_start_date,schoolContext.fundStartDate,
+   schoolContext.welfare_fund_start_date,schoolContext.welfareFundStartDate,
+   schoolContext.contribution_start_date,schoolContext.contributionStartDate,
+   schoolContext.fund_start_month,schoolContext.fundStartMonth,
+   schoolContext.welfare_start_date,schoolContext.welfareStartDate
   ];
   const contributionMonthKey=row=>{
    // Prefer the date that identifies the contribution's covered/paid month.
@@ -3172,13 +3181,14 @@ async function renderTeacherDashboard(profile,school){
    }
    return '';
   };
-  const explicitStartMonthKey=membershipDateCandidates.map(monthKeyFromDate).find(Boolean)||'';
+  const membershipStartMonthKey=membershipDateCandidates.map(monthKeyFromDate).find(Boolean)||'';
+  const activeFundStartMonthKey=fundStartCandidates.map(monthKeyFromDate).find(Boolean)||'';
+  const explicitAnchors=[membershipStartMonthKey,activeFundStartMonthKey].filter(Boolean).sort();
   const firstActiveMonth=activeRows.map(contributionMonthKey).filter(Boolean).sort()[0]||'';
-  // The earliest active ledger month is the fallback when no explicit join date
-  // exists; it also protects pre-migration history from a newer generic created_at.
-  const startMonthKey=explicitStartMonthKey||firstActiveMonth;
+  // If neither configured anchor exists, use the earliest active ledger month.
+  const startMonthKey=explicitAnchors[0]||firstActiveMonth;
   if(!startMonthKey){
-   setGapState('is-unavailable','Start date unavailable','Membership date or first active contribution month is not available');
+   setGapState('is-unavailable','Start date unavailable','Membership or active fund start date is not available');
    return;
   }
   if(startMonthKey>currentMonthKey){
@@ -3186,22 +3196,17 @@ async function renderTeacherDashboard(profile,school){
    return;
   }
   const [startYear,startMonth]=startMonthKey.split('-').map(Number);
-  const expectedMonths=(now.getFullYear()-startYear)*12+(now.getMonth()+1-startMonth)+1;
-  const rowMonthKey=contributionMonthKey;
-  // Paid reports every distinct active contribution month in the member's
-  // ledger, including valid history before a later profile registration date.
-  // Missed is evaluated only across months in the expected membership period.
-  const allPaidMonthKeys=new Set(activeRows.map(rowMonthKey).filter(Boolean));
-  const expectedPaidMonthKeys=new Set(activeRows.map(rowMonthKey).filter(rowMonth=>
-   rowMonth&&rowMonth>=startMonthKey&&rowMonth<=currentMonthKey
-  ));
-  const paidMonths=allPaidMonthKeys.size;
-  const missedMonths=Math.max(0,expectedMonths-expectedPaidMonthKeys.size);
+  const expectedMonthsToDate=(now.getFullYear()-startYear)*12+(now.getMonth()+1-startMonth)+1;
+  // Paid remains the distinct-month count across all active, non-reversed rows.
+  const paidMonthKeys=new Set(activeRows.map(contributionMonthKey).filter(Boolean));
+  const paidMonthsCount=paidMonthKeys.size;
+  const missedMonths=Math.max(0,expectedMonthsToDate-paidMonthsCount);
   const arrears=Math.round(missedMonths*monthlyRate*100)/100;
+  const missedHeadline=missedMonths===0?'Up to date':missedMonths===1?'1 month missed':missedMonths+' months missed';
   if(missedMonths===0){
-   setGapState('is-up-to-date','Up to date','Paid: '+paidMonths+' mos | Missed: 0 mos');
+   setGapState('is-up-to-date',missedHeadline,'Paid: '+paidMonthsCount+' mos | Missed: 0 mos');
   }else{
-   setGapState('is-behind',missedMonths+' months missed','Paid: '+paidMonths+' mos | Missed: '+missedMonths+' mos · Arrears: GH₵ '+money(arrears));
+   setGapState('is-behind',missedHeadline,'Paid: '+paidMonthsCount+' mos | Missed: '+missedMonths+' mos · Arrears: GH₵ '+money(arrears));
   }
  };
 
