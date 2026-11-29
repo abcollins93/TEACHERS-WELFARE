@@ -1304,13 +1304,15 @@ window.initSchoolWorkflows=async function(client,school,refresh){
   const statuses=[item.status,item.transaction_status,item.reversal_status].map(value=>String(value||'').trim().toLowerCase());
   const reversedFlag=[item.is_reversed,item.isReversed,item.reversed].some(value=>value===true||['true','t','1','yes'].includes(String(value).trim().toLowerCase()));
   const inactiveFlag=statuses.some(status=>['inactive','deleted','cancelled','canceled','void','archived'].includes(status));
-  return !reversed.has('contribution:'+item.id)&&!statuses.includes('reversed')&&!inactiveFlag&&!reversedFlag&&!item.reversed_at&&!item.reversedAt;
+  const amount=Number(item.amount);
+  return Number.isFinite(amount)&&amount>0&&!reversed.has('contribution:'+item.id)&&!statuses.includes('reversed')&&!inactiveFlag&&!reversedFlag&&!item.reversed_at&&!item.reversedAt;
  };
  const isActivePayoutRecord=item=>{
   if(!item||typeof item!=='object')return false;
   const status=String(item.status||item.transaction_status||'').trim().toLowerCase();
   const reversedFlag=[item.is_reversed,item.isReversed,item.reversed].some(value=>value===true||['true','t','1','yes'].includes(String(value).trim().toLowerCase()));
-  return !reversed.has('payout:'+item.id)&&!['reversed','inactive','deleted','cancelled','canceled','void','archived'].includes(status)&&!reversedFlag&&!item.reversed_at&&!item.reversedAt;
+  const amount=Number(item.amount);
+  return Number.isFinite(amount)&&amount>0&&!reversed.has('payout:'+item.id)&&!['reversed','inactive','deleted','cancelled','canceled','void','archived'].includes(status)&&!reversedFlag&&!item.reversed_at&&!item.reversedAt;
  };
  let activeCons=cons.filter(isActiveContributionRecord), activePays=pays.filter(isActivePayoutRecord);
  await yieldToBrowser();
@@ -1904,10 +1906,10 @@ window.initSchoolWorkflows=async function(client,school,refresh){
     let runningTotal=0;
     $('wfConRows').innerHTML=cr.error?'<tr><td colspan="7">Contribution records could not be loaded. Check school account permissions and <button type="button" class="wf-table-action" data-wf-retry-ledgers>Retry loading</button>.</td></tr>':rows.length?rows.map(x=>{
      const d=String(x.date||''),monthYear=d.length>=7?new Date(d+'T00:00:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'}):'—';
-     const reversedEntry=reversed.has('contribution:'+x.id);
-     if(!reversedEntry)runningTotal+=Number(x.amount||0);
+     const reversedEntry=reversed.has('contribution:'+x.id),validAmount=Number.isFinite(Number(x.amount))&&Number(x.amount)>0;
+     if(isActiveContributionRecord(x))runningTotal+=Number(x.amount);
      const action=reversedEntry?'<span class="wf-admin-pill">Reversed</span>':'<button type="button" class="secondary" data-wf-reverse="contribution" data-wf-id="'+esc(x.id)+'">Reverse</button>';
-     return '<tr><td>'+teacherLabel(x.teacher_id)+'</td><td>'+esc(monthYear)+'</td><td>'+esc(x.reference||'—')+'</td><td>GH₵ '+money(x.amount)+'</td><td class="wf-payout-amount">GH₵ '+money(runningTotal)+'</td><td>'+esc(d||'—')+'</td><td>'+action+'</td></tr>';
+     return '<tr><td>'+teacherLabel(x.teacher_id)+'</td><td>'+esc(monthYear)+'</td><td>'+esc(x.reference||'—')+'</td><td>'+(validAmount?'GH₵ '+money(x.amount):'<span class="error">Invalid amount</span>')+'</td><td class="wf-payout-amount">GH₵ '+money(runningTotal)+'</td><td>'+esc(d||'—')+'</td><td>'+action+'</td></tr>';
     }).join(''):'<tr><td colspan="7">No matching contributions.</td></tr>';
   };
   if(window.__welfareScheduleNonCritical)window.__welfareScheduleNonCritical(renderContributionLedger,$('wfConRows'));else renderContributionLedger();$('wfLedgerSearch').addEventListener('input',()=>frameRender($('wfConRows'),renderContributionLedger));$('wfLedgerMonth').addEventListener('change',()=>frameRender($('wfConRows'),renderContributionLedger));
@@ -2165,7 +2167,7 @@ window.initSchoolWorkflows=async function(client,school,refresh){
     $('wfPayoutTotal').textContent=pr.error?'Unavailable':'GH₵ '+money(totalPayout);
     $('wfPayoutCurrentFund').textContent=(cr.error||pr.error)?'Unavailable':'GH₵ '+money(currentFund);
     $('wfPayoutActiveMembers').textContent=tr.error?'Unavailable':String(activeMembers);
-    $('wfPayRows').innerHTML=pr.error?'<tr><td colspan="6">Payout records could not be loaded. Check the school account permissions and <button type="button" class="wf-table-action" data-wf-retry-ledgers>Retry loading</button>.</td></tr>':rows.length?rows.map(x=>{const rawDate=String(x.date||'');const displayDate=rawDate&&/^\d{4}-\d{2}-\d{2}/.test(rawDate)?new Date(rawDate.slice(0,10)+'T00:00:00').toLocaleDateString('en-GB'):(rawDate||'—');return '<tr><td class="wf-payout-reference">'+esc(x.reference||'—')+'</td><td class="wf-payout-beneficiary">'+teacherLabel(x.teacher_id)+'</td><td>'+esc(window.displayWelfareReason(x.reason||'Welfare support'))+'</td><td class="wf-payout-amount">GH₵ '+money(x.amount)+'</td><td>'+esc(displayDate)+'</td><td>'+reversalCell('payout',x)+'</td></tr>'}).join(''):'<tr><td colspan="6">No matching payouts.</td></tr>';
+    $('wfPayRows').innerHTML=pr.error?'<tr><td colspan="6">Payout records could not be loaded. Check the school account permissions and <button type="button" class="wf-table-action" data-wf-retry-ledgers>Retry loading</button>.</td></tr>':rows.length?rows.map(x=>{const rawDate=String(x.date||'');const displayDate=rawDate&&/^\d{4}-\d{2}-\d{2}/.test(rawDate)?new Date(rawDate.slice(0,10)+'T00:00:00').toLocaleDateString('en-GB'):(rawDate||'—');return '<tr><td class="wf-payout-reference">'+esc(x.reference||'—')+'</td><td class="wf-payout-beneficiary">'+teacherLabel(x.teacher_id)+'</td><td>'+esc(window.displayWelfareReason(x.reason||'Welfare support'))+'</td><td class="wf-payout-amount">'+(Number.isFinite(Number(x.amount))&&Number(x.amount)>0?'GH₵ '+money(x.amount):'<span class="error">Invalid amount</span>')+'</td><td>'+esc(displayDate)+'</td><td>'+reversalCell('payout',x)+'</td></tr>'}).join(''):'<tr><td colspan="6">No matching payouts.</td></tr>';
   };
   if(window.__welfareScheduleNonCritical)window.__welfareScheduleNonCritical(renderPayoutLedger,$('wfPayRows'));else renderPayoutLedger();$('wfPayoutSearch').addEventListener('input',()=>frameRender($('wfPayRows'),renderPayoutLedger));
   // Reload transaction data in place; keep the authenticated dashboard and
