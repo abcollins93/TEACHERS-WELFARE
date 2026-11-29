@@ -112,9 +112,15 @@ self.addEventListener('fetch',event=>{
      try{
        const response=await timedFetch(new Request(request,{cache:'no-store'}),STATIC_TIMEOUT_MS);
        if(response&&response.ok){const scriptType=String(response.headers.get('content-type')||'').toLowerCase();if(scriptType.includes('javascript')||scriptType.includes('ecmascript')||scriptType.includes('text/plain')){cache.put(request,response.clone()).catch(()=>{});return response;}}return (await cache.match(request))||Response.error();
-       return (await cache.match(request))||Response.error();
+       const exact=await cache.match(request);
+       if(exact)return exact;
+       const pathMatch=await cache.match(new URL(url.pathname,self.location.origin).href);
+       return pathMatch||Response.error();
      }catch(_){
-       return (await cache.match(request))||Response.error();
+       const exact=await cache.match(request);
+       if(exact)return exact;
+       const pathMatch=await cache.match(new URL(url.pathname,self.location.origin).href);
+       return pathMatch||Response.error();
      }
    })());
    return;
@@ -127,7 +133,10 @@ self.addEventListener('fetch',event=>{
        if(response&&response.ok)cache.put(request,response.clone()).catch(()=>{});
        return response;
      }catch(_){
-       return (await cache.match(request))||Response.error();
+       const exact=await cache.match(request);
+       if(exact)return exact;
+       const pathMatch=await cache.match(new URL(url.pathname,self.location.origin).href);
+       return pathMatch||Response.error();
      }
    })());
    return;
