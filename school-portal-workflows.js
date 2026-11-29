@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 window.__welfareWorkflowBundleState='loading';
-window.__welfareWorkflowBundleVersion='20261129-startup-responsive-v27';
+window.__welfareWorkflowBundleVersion='20261129-member-role-scope-v35';
 const $=id=>document.getElementById(id);
 // Yield between large tenant hydration phases so touch, scroll and taps are serviced promptly.
 const yieldToBrowser=()=>new Promise(resolve=>window.setTimeout(resolve,0));
@@ -2415,9 +2415,9 @@ window.initSchoolWorkflows=async function(client,school,refresh){
  const buildIndividualStatementOptions=(tid,teacher)=>({
    type:'individual',school:{name:ctx.name,school_code:ctx.school_code,district:ctx.district,region:ctx.region},
    teacher,teachers,contributions:activeCons.filter(x=>String(x.teacher_id)===String(tid)),
-   payouts:pays.filter(row=>String(row.school_id||'')===String(ctx.id))
+   payouts:activePays.filter(row=>String(row.teacher_id||'')===String(tid)&&String(row.school_id||'')===String(ctx.id))
     .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.id||'').localeCompare(String(b.id||''))),
-   personalPayoutTotal:pays.filter(row=>String(row.teacher_id||'')===String(teacher.id||'')&&String(row.school_id||'')===String(ctx.id)).reduce((sum,row)=>sum+Number(row.amount||0),0),
+   personalPayoutTotal:activePays.filter(row=>String(row.teacher_id||'')===String(teacher.id||'')&&String(row.school_id||'')===String(ctx.id)).reduce((sum,row)=>sum+Number(row.amount||0),0),
    personalContributionTotal:activeCons.filter(x=>String(x.teacher_id)===String(tid)).reduce((sum,row)=>sum+Number(row.amount||0),0),
    schoolFundBalance:activeCons.reduce((sum,row)=>sum+Number(row.amount||0),0)-activePays.reduce((sum,row)=>sum+Number(row.amount||0),0),
    academicYear:window.getCurrentAcademicYear(),standardMonthlyDues
@@ -2543,9 +2543,9 @@ window.initSchoolWorkflows=async function(client,school,refresh){
    return runWelfarePdf($('wfStatementShare'),'wfStatementMsg','Member statement PDF shared successfully.',()=>({
      type:'individual',school:{name:ctx.name,school_code:ctx.school_code,district:ctx.district,region:ctx.region},
      teacher,teachers,contributions:activeCons.filter(x=>String(x.teacher_id)===String(tid)),
-     payouts:pays.filter(row=>String(row.school_id||'')===String(ctx.id))
+     payouts:activePays.filter(row=>String(row.teacher_id||'')===String(tid)&&String(row.school_id||'')===String(ctx.id))
       .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.id||'').localeCompare(String(b.id||''))),
-     personalPayoutTotal:pays.filter(row=>String(row.teacher_id||'')===String(teacher.id||'')&&String(row.school_id||'')===String(ctx.id)).reduce((sum,row)=>sum+Number(row.amount||0),0),
+     personalPayoutTotal:activePays.filter(row=>String(row.teacher_id||'')===String(teacher.id||'')&&String(row.school_id||'')===String(ctx.id)).reduce((sum,row)=>sum+Number(row.amount||0),0),
      personalContributionTotal:activeCons.filter(x=>String(x.teacher_id)===String(tid)).reduce((sum,row)=>sum+Number(row.amount||0),0),
      schoolFundBalance:activeCons.reduce((sum,row)=>sum+Number(row.amount||0),0)-activePays.reduce((sum,row)=>sum+Number(row.amount||0),0),
      academicYear:window.getCurrentAcademicYear(),standardMonthlyDues
