@@ -5491,7 +5491,14 @@ window.generateTenantWelfarePdf=async function(o){
      }).filter(row=>row.bottom>row.top);
      return {top:toCanvasY(tableRect),bottom:Math.max(0,Math.round((tableRect.bottom-hostRect.top)*captureScale)),headerTop:headerRect?toCanvasY(headerRect):0,headerBottom:headerRect?Math.max(0,Math.round((headerRect.bottom-hostRect.top)*captureScale)):0,rows};
     }).filter(table=>table.bottom>table.top&&table.headerBottom>table.headerTop);
-    const rowBreaks=tableLayouts.flatMap(table=>table.rows.map(row=>({...row,headerTop:table.headerTop,headerBottom:table.headerBottom,tableTop:table.top,tableBottom:table.bottom}))).sort((a,b)=>a.top-b.top);
+    const tableRowBreaks=tableLayouts.flatMap(table=>table.rows.map(row=>({...row,headerTop:table.headerTop,headerBottom:table.headerBottom,tableTop:table.top,tableBottom:table.bottom})));
+    // Payment-statistics statements use stacked chart rows rather than HTML
+    // tables; keep those rows and their summary/legend blocks intact as well.
+    const atomicBlockBreaks=Array.from(host.querySelectorAll('.twf-payment-row,.twf-payment-summary,.twf-payment-kpis,.twf-payment-axis-labels,.twf-payment-legend,.twf-payment-footnote')).map(block=>{
+     const rect=block.getBoundingClientRect();
+     return {top:toCanvasY(rect),bottom:Math.max(0,Math.round((rect.bottom-hostRect.top)*captureScale)),headerTop:0,headerBottom:0,tableTop:toCanvasY(rect),tableBottom:Math.max(0,Math.round((rect.bottom-hostRect.top)*captureScale))};
+    }).filter(block=>block.bottom>block.top);
+    const rowBreaks=[...tableRowBreaks,...atomicBlockBreaks].sort((a,b)=>a.top-b.top);
     const sectionStarts=Array.from(host.querySelectorAll('.twf-section')).map(heading=>{
      const table=heading.nextElementSibling?.matches('.twf-table')?heading.nextElementSibling:null;
      const firstRow=table?.querySelector('tbody tr'),headingRect=heading.getBoundingClientRect(),firstRowRect=firstRow?.getBoundingClientRect();
