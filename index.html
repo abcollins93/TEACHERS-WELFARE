@@ -5223,7 +5223,6 @@ function openMobileSidebar() {
     }
     sidebar.classList.add('mobile-open');
     overlay.classList.add('show');
-    sidebar.setAttribute('aria-modal', 'true');
 }
 
 function closeMobileSidebar() {
@@ -5231,7 +5230,6 @@ function closeMobileSidebar() {
     const overlay = document.getElementById('mobileOverlay');
     sidebar?.classList.remove('mobile-open');
     overlay?.classList.remove('show');
-    sidebar?.removeAttribute('aria-modal');
     if (document.documentElement.classList.contains('welfare-mobile-scroll-locked')) {
         const scrollY = Math.max(0, Number(window.__welfareMobileScrollY) || 0);
         document.documentElement.classList.remove('welfare-mobile-scroll-locked');
@@ -5250,6 +5248,11 @@ function closeMobileSidebar() {
         delete window.__welfareMobileScrollY;
     }
 }
+
+document.addEventListener('keydown', event => {
+    const sidebar = document.getElementById('sidebar');
+    if (event.key === 'Escape' && sidebar?.classList.contains('mobile-open')) closeMobileSidebar();
+});
 
 function toggleDarkMode() {
     document.documentElement.classList.toggle('dark');
