@@ -1251,6 +1251,17 @@ body:has(#login:not(.hidden)) main{padding-top:0!important}
 .teacher-id-export-card .teacher-id-qr canvas,.teacher-id-export-card .teacher-id-qr img{width:108px!important;height:108px!important}
 .teacher-id-export-card .teacher-id-qr small{font-size:10px;margin-top:5px}
 .teacher-id-export-card .teacher-id-footer{flex:0 0 auto;margin-top:auto;padding-top:12px;font-size:12px;line-height:1.2}
+/* Keep the phone field and active badge clear of the footer on both the live
+   portrait card and the fixed landscape image export. */
+.teacher-id-fields{row-gap:10px}
+.teacher-id-fields>div:last-child{padding-bottom:8px}
+.teacher-id-status{margin-top:13px!important}
+.teacher-id-front .teacher-id-footer{padding-top:13px}
+.teacher-id-export-card .teacher-id-front-body{padding:18px 0 18px!important}
+.teacher-id-export-card .teacher-id-fields{gap:10px!important}
+.teacher-id-export-card .teacher-id-fields>div:last-child{padding-bottom:12px}
+.teacher-id-export-card .teacher-id-status{margin-top:15px!important;margin-bottom:4px!important}
+.teacher-id-export-card .teacher-id-footer{padding-top:16px!important}
 
 .dark .teacher-id-rotation-tip{color:#b8c7da}
 @media(max-width:520px){.teacher-id-front-body{padding:8px 0 7px}.teacher-id-status{margin-top:7px;margin-bottom:6px}.teacher-id-emergency{padding:9px 10px 16px}}
@@ -2173,12 +2184,12 @@ body:has(#login:not(.hidden)) header.top{display:none!important}
   <header class="teacher-id-modal-head"><div><span class="teacher-dashboard-kicker">SECURE DIGITAL IDENTITY</span><h2 id="teacherDigitalIdTitle">My Digital Membership Card</h2></div><button type="button" id="teacherDigitalIdClose" class="teacher-id-close" aria-label="Close digital ID card"><i class="fa-solid fa-xmark"></i></button></header>
   <div class="teacher-id-scene"><div id="teacherDigitalIdFlip" class="teacher-id-flip">
    <article id="teacherDigitalIdFront" class="teacher-id-face teacher-id-front">
-    <div class="teacher-id-brand"><div class="teacher-id-crest"><i class="fa-solid fa-graduation-cap"></i></div><div class="teacher-id-school"><strong id="teacherIdSchoolName">School Name</strong><span id="teacherIdSchoolCode">SCHOOL CODE · —</span></div><span class="teacher-id-mark">WELFARE<br>MEMBER</span></div>
+    <div class="teacher-id-brand"><div class="teacher-id-crest"><i class="fa-solid fa-graduation-cap"></i></div><div class="teacher-id-school"><strong id="teacherIdSchoolName">School Name</strong></div><span class="teacher-id-mark">WELFARE<br>MEMBER</span></div>
     <div class="teacher-id-front-body"><div class="teacher-id-photo" id="teacherIdPhoto" aria-label="Member passport photograph"><span id="teacherIdPhotoFallback" aria-hidden="true">—</span><img id="teacherIdPhotoImage" alt="Passport photograph of member" crossorigin="anonymous" decoding="async"></div><div class="teacher-id-person"><span class="teacher-id-eyebrow">OFFICIAL MEMBERSHIP CARD</span><h3 id="teacherIdName">Teacher Name</h3><div class="teacher-id-fields"><div><small>STAFF ID</small><strong id="teacherIdStaffId">—</strong></div><div><small>RANK / GRADE</small><strong id="teacherIdRank">—</strong></div><div><small>PHONE NUMBER</small><strong id="teacherIdPhone">—</strong></div></div><span id="teacherIdStatus" class="teacher-id-status">● ACTIVE</span></div><div class="teacher-id-qr"><div id="teacherIdQrCode"></div><small>SCAN TO VERIFY</small></div></div>
     <div id="teacherIdSuspendedWatermark" class="teacher-id-watermark" hidden>INACTIVE / SUSPENDED</div>
     <div class="teacher-id-footer"><span>TEACHERS WELFARE FUND</span><span>OFFICIAL DIGITAL ID</span></div>
    </article>
-   <article class="teacher-id-face teacher-id-back"><div class="teacher-id-back-top"><span>MEMBERSHIP INFORMATION</span><i class="fa-solid fa-shield-halved"></i></div><h3>Member Guidelines</h3><ul><li>This card identifies the registered teacher within the issuing school's welfare portal.</li><li>Membership benefits and eligibility are subject to the school's approved welfare rules.</li><li>Present this card when requesting membership verification or welfare assistance.</li><li>Do not share account passwords or confidential portal access details.</li></ul><div class="teacher-id-emergency"><span>EMERGENCY CONTACT</span><strong id="teacherIdEmergencyName">Not provided</strong><small id="teacherIdEmergencyPhone">Not provided</small></div><div class="teacher-id-back-code" id="teacherIdBackCode">SCHOOL CODE · —</div><div class="teacher-id-footer"><span>KEEP THIS CARD SAFE</span><span>TEACHERS WELFARE FUND</span></div></article>
+   <article class="teacher-id-face teacher-id-back"><div class="teacher-id-back-top"><span>MEMBERSHIP INFORMATION</span><i class="fa-solid fa-shield-halved"></i></div><h3>Member Guidelines</h3><ul><li>This card identifies the registered teacher within the issuing school's welfare portal.</li><li>Membership benefits and eligibility are subject to the school's approved welfare rules.</li><li>Present this card when requesting membership verification or welfare assistance.</li><li>Do not share account passwords or confidential portal access details.</li></ul><div class="teacher-id-emergency"><span>EMERGENCY CONTACT</span><strong id="teacherIdEmergencyName">Not provided</strong><small id="teacherIdEmergencyPhone">Not provided</small></div><div class="teacher-id-footer"><span>KEEP THIS CARD SAFE</span><span>TEACHERS WELFARE FUND</span></div></article>
   </div></div>
   <div class="teacher-id-actions"><button type="button" id="teacherDigitalIdFlipButton" class="secondary"><i class="fa-solid fa-rotate"></i> Flip Card</button><button type="button" id="teacherDigitalIdDownload"><i class="fa-solid fa-download"></i> Download Card Image</button></div><p id="teacherDigitalIdNotice" class="teacher-id-notice" role="status" aria-live="polite"></p>
   <p class="teacher-id-rotation-tip">Tip: Rotate your phone sideways for a wider view.</p>
@@ -2629,7 +2640,147 @@ async function renderTeacherDashboard(profile,school){
  const closeId=()=>{if(idModal)idModal.hidden=true;document.body.style.overflow='';};
  if($('teacherDigitalIdClose'))$('teacherDigitalIdClose').onclick=closeId;if(idModal)idModal.onclick=event=>{if(event.target===idModal)closeId();};
  if($('teacherDigitalIdFlipButton'))$('teacherDigitalIdFlipButton').onclick=()=>idFlip?.classList.toggle('is-flipped');
- if(idDownload)idDownload.onclick=async()=>{if(idSuspended){idDownload.disabled=true;return;}const notice=$('teacherDigitalIdNotice');if(typeof window.html2canvas!=='function'){if(notice)notice.textContent='Card image export is unavailable. Please refresh and try again.';return;}let exportFrame=null;try{idDownload.disabled=true;if(notice)notice.textContent='Preparing your card image…';const sourceCard=$('teacherDigitalIdFront');const livePhoto=$('teacherIdPhotoImage');const liveQr=$('teacherIdQrCode');const waitForImage=async image=>{if(!image)return false;if(image.complete&&image.naturalWidth>0){if(image.decode){try{await image.decode();}catch(_){}}return true;}await new Promise((resolve,reject)=>{let settled=false;const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);image.removeEventListener('load',onLoad);image.removeEventListener('error',onError);error?reject(error):resolve();};const onLoad=()=>finish();const onError=()=>finish(new Error('A membership card image could not be loaded.'));const timer=setTimeout(()=>finish(new Error('A membership card image is still loading. Please try again.')),10000);image.addEventListener('load',onLoad,{once:true});image.addEventListener('error',onError,{once:true});});if(image.decode){try{await image.decode();}catch(_){}}return image.complete&&image.naturalWidth>0;};if(livePhoto?.getAttribute('src'))await waitForImage(livePhoto);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const qrCanvas=liveQr?.querySelector('canvas');const qrImage=liveQr?.querySelector('img');if(!qrCanvas&& !qrImage)throw new Error('The verification QR code has not rendered yet. Please reopen the card and try again.');if(qrImage)await waitForImage(qrImage);const exportCard=sourceCard.cloneNode(true);exportCard.classList.add('teacher-id-export-card');exportCard.classList.remove('is-flipped');exportCard.style.cssText+=';position:relative!important;inset:auto!important;width:960px!important;height:592px!important;min-height:0!important;max-height:none!important;aspect-ratio:unset!important;transform:none!important;border-radius:22px!important;overflow:hidden!important;box-sizing:border-box!important;';const clonedPhoto=exportCard.querySelector('#teacherIdPhotoImage');const clonedFallback=exportCard.querySelector('#teacherIdPhotoFallback');if(clonedPhoto&&livePhoto?.getAttribute('src')){clonedPhoto.src=livePhoto.currentSrc||livePhoto.src;clonedPhoto.hidden=false;if(clonedFallback)clonedFallback.hidden=true;}else if(clonedPhoto){clonedPhoto.removeAttribute('src');clonedPhoto.hidden=true;if(clonedFallback)clonedFallback.hidden=false;}const clonedQr=exportCard.querySelector('#teacherIdQrCode');if(clonedQr){clonedQr.replaceChildren();const qrSource=qrCanvas?qrCanvas.toDataURL('image/png'):(qrImage.currentSrc||qrImage.src);const qrExportImage=document.createElement('img');qrExportImage.alt='Membership verification QR code';qrExportImage.crossOrigin='anonymous';qrExportImage.decoding='sync';qrExportImage.src=qrSource;qrExportImage.style.cssText='display:block;width:100%!important;height:100%!important;max-width:100%;object-fit:contain;margin:auto;';clonedQr.appendChild(qrExportImage);await waitForImage(qrExportImage);}exportFrame=document.createElement('div');exportFrame.className='teacher-id-export-frame';exportFrame.style.cssText='position:fixed;left:-12000px;top:0;width:968px;height:600px;padding:4px;box-sizing:border-box;overflow:hidden;background:#0b1d3a;pointer-events:none;';exportFrame.appendChild(exportCard);document.body.appendChild(exportFrame);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(document.fonts?.ready)await document.fonts.ready;const photoInExport=exportCard.querySelector('#teacherIdPhotoImage');if(photoInExport?.src)await waitForImage(photoInExport);const qrInExport=exportCard.querySelector('#teacherIdQrCode img');if(!qrInExport||!qrInExport.complete||qrInExport.naturalWidth===0)throw new Error('The verification QR code is not ready for export. No incomplete card image was downloaded.');const canvas=await window.html2canvas(exportCard,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#030a16',logging:false,width:960,height:592,windowWidth:968,windowHeight:600,scrollX:0,scrollY:0});if(!canvas||canvas.width<1000||canvas.height<500)throw new Error('The membership card image dimensions are invalid.');const link=document.createElement('a');link.download=(idCode||'school')+'-'+String(idStaff).replace(/[^a-z0-9_-]/gi,'_')+'-membership-card.png';link.href=canvas.toDataURL('image/png');link.click();if(notice)notice.textContent='Your digital membership card image is ready.';}catch(exportError){console.warn('[Digital ID] Image export failed:',exportError);if(notice)notice.textContent=exportError?.message||'Unable to export the card image. Please try again.';}finally{exportFrame?.remove();idDownload.disabled=idSuspended;}};
+ if(idDownload)idDownload.onclick=async()=>{
+  if(idSuspended){idDownload.disabled=true;return;}
+  if(idDownload.dataset.exportBusy==='true')return;
+  const notice=$('teacherDigitalIdNotice');
+  if(typeof window.html2canvas!=='function'){
+   if(notice)notice.textContent='Card image export is unavailable. Please refresh and try again.';
+   return;
+  }
+  idDownload.dataset.exportBusy='true';
+  idDownload.disabled=true;
+  let exportFrame=null;
+  const withTimeout=(promise,ms,message)=>Promise.race([
+   Promise.resolve(promise),
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error(message)),ms))
+  ]);
+  const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const waitForImage=async(image,timeout=6500)=>{
+   if(!image||!image.getAttribute('src'))return false;
+   if(!image.complete){
+    await new Promise(resolve=>{
+     let settled=false;
+     const finish=()=>{if(settled)return;settled=true;clearTimeout(timer);image.removeEventListener('load',finish);image.removeEventListener('error',finish);resolve();};
+     const timer=setTimeout(finish,timeout);
+     image.addEventListener('load',finish,{once:true});
+     image.addEventListener('error',finish,{once:true});
+     if(image.complete)finish();
+    });
+   }
+   if(image.complete&&image.naturalWidth>0){
+    if(typeof image.decode==='function')await withTimeout(image.decode().catch(()=>{}),1800,'Image decoding took too long.');
+    return image.naturalWidth>0&&image.naturalHeight>0;
+   }
+   return false;
+  };
+  const waitForQr=async(container,timeout=6000)=>{
+   const started=Date.now();
+   while(Date.now()-started<timeout){
+    const canvas=container?.querySelector('canvas');
+    if(canvas&&canvas.width>0&&canvas.height>0)return {canvas};
+    const image=container?.querySelector('img');
+    if(image&&await waitForImage(image,1200))return {image};
+    await new Promise(resolve=>setTimeout(resolve,80));
+   }
+   return null;
+  };
+  try{
+   if(notice)notice.textContent='Preparing your card image…';
+   const sourceCard=$('teacherDigitalIdFront');
+   const livePhoto=$('teacherIdPhotoImage');
+   const liveQr=$('teacherIdQrCode');
+   if(!sourceCard||!liveQr)throw new Error('The membership card is not ready. Close and reopen the card, then try again.');
+   await nextPaint();
+
+   // Wait for the portrait without allowing a slow/broken photo request to lock
+   // the download control. If it cannot load, retain the card's initials fallback.
+   const photoReady=await waitForImage(livePhoto,6500);
+   const photoFallback=$('teacherIdPhotoFallback');
+   if(livePhoto){
+    livePhoto.hidden=!photoReady;
+    if(photoFallback)photoFallback.hidden=photoReady;
+   }
+
+   // QRCodeJS normally paints synchronously, but its canvas/image can be delayed
+   // by mobile rendering. Rebuild once if necessary, then use a bounded wait.
+   let qrReady=await waitForQr(liveQr,6000);
+   if(!qrReady&&window.QRCode){
+    liveQr.replaceChildren();
+    const verifyUrl=new URL(window.location.href);
+    verifyUrl.searchParams.set('c',idCode);
+    const payload=JSON.stringify({school_code:idCode,staff_id:String(idStaff),verification_url:verifyUrl.href});
+    new window.QRCode(liveQr,{text:payload,width:176,height:176,colorDark:'#030a16',colorLight:'#ffffff',correctLevel:window.QRCode.CorrectLevel.M});
+    qrReady=await waitForQr(liveQr,6000);
+   }
+   if(!qrReady)throw new Error('The verification QR code could not be prepared. Please reopen the card and try again.');
+
+   const exportCard=sourceCard.cloneNode(true);
+   exportCard.classList.add('teacher-id-export-card');
+   exportCard.classList.remove('is-flipped');
+   exportCard.querySelector('.teacher-id-school span')?.remove();
+   exportCard.querySelector('.teacher-id-back-code')?.remove();
+   exportCard.style.cssText+=';position:relative!important;inset:auto!important;width:960px!important;height:592px!important;min-height:0!important;max-height:none!important;aspect-ratio:unset!important;transform:none!important;border-radius:22px!important;overflow:hidden!important;box-sizing:border-box!important;';
+
+   const clonedPhoto=exportCard.querySelector('#teacherIdPhotoImage');
+   const clonedFallback=exportCard.querySelector('#teacherIdPhotoFallback');
+   if(clonedPhoto&&photoReady&&livePhoto){
+    clonedPhoto.src=livePhoto.currentSrc||livePhoto.src;
+    clonedPhoto.hidden=false;
+    if(clonedFallback)clonedFallback.hidden=true;
+    if(!await waitForImage(clonedPhoto,6500)){
+     clonedPhoto.removeAttribute('src');clonedPhoto.hidden=true;
+     if(clonedFallback)clonedFallback.hidden=false;
+    }
+   }else if(clonedPhoto){
+    clonedPhoto.removeAttribute('src');clonedPhoto.hidden=true;
+    if(clonedFallback)clonedFallback.hidden=false;
+   }
+
+   const clonedQr=exportCard.querySelector('#teacherIdQrCode');
+   if(!clonedQr)throw new Error('The verification QR area is missing from the card.');
+   clonedQr.replaceChildren();
+   const qrSource=qrReady.canvas?qrReady.canvas.toDataURL('image/png'):(qrReady.image.currentSrc||qrReady.image.src);
+   const qrExportImage=document.createElement('img');
+   qrExportImage.alt='Membership verification QR code';
+   qrExportImage.decoding='sync';
+   qrExportImage.src=qrSource;
+   qrExportImage.style.cssText='display:block;width:100%!important;height:100%!important;max-width:100%;object-fit:contain;margin:auto;';
+   clonedQr.appendChild(qrExportImage);
+   if(!await waitForImage(qrExportImage,6500))throw new Error('The verification QR code did not finish rendering. Please try again.');
+
+   exportFrame=document.createElement('div');
+   exportFrame.className='teacher-id-export-frame';
+   exportFrame.style.cssText='position:fixed;left:-12000px;top:0;width:968px;height:600px;padding:4px;box-sizing:border-box;overflow:hidden;background:#0b1d3a;pointer-events:none;';
+   exportFrame.appendChild(exportCard);
+   document.body.appendChild(exportFrame);
+   await nextPaint();
+   if(document.fonts?.ready)await withTimeout(document.fonts.ready,2500,'Card fonts took too long to load.');
+   const qrInExport=exportCard.querySelector('#teacherIdQrCode img');
+   if(!qrInExport||!qrInExport.complete||qrInExport.naturalWidth===0)throw new Error('The verification QR code is not ready for export.');
+
+   const canvas=await withTimeout(
+    window.html2canvas(exportCard,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#030a16',logging:false,width:960,height:592,windowWidth:968,windowHeight:600,scrollX:0,scrollY:0}),
+    25000,
+    'The card image is taking too long to generate. Please tap Download Card Image again.'
+   );
+   if(!canvas||canvas.width<1000||canvas.height<500)throw new Error('The membership card image dimensions are invalid.');
+   const link=document.createElement('a');
+   link.download=(idCode||'school')+'-'+String(idStaff).replace(/[^a-z0-9_-]/gi,'_')+'-membership-card.png';
+   link.href=canvas.toDataURL('image/png');
+   document.body.appendChild(link);
+   link.click();
+   link.remove();
+   if(notice)notice.textContent='Your digital membership card image is ready.';
+  }catch(exportError){
+   console.warn('[Digital ID] Image export failed:',exportError);
+   if(notice)notice.textContent=exportError?.message||'Unable to export the card image. Please try again.';
+  }finally{
+   exportFrame?.remove();
+   delete idDownload.dataset.exportBusy;
+   idDownload.disabled=!!idSuspended;
+  }
+ };
  if(teacherDashboardLedgers)teacherDashboardLedgers.hidden=false;
  if($('teacherDashboardStatementButton'))$('teacherDashboardStatementButton').onclick=()=>document.getElementById('teacherStatementDownload')?.click();
   const accountTitle=document.querySelector('.sidebar-account-copy strong');
