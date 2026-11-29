@@ -3162,9 +3162,15 @@ async function renderTeacherDashboard(profile,school){
    profile?.registration_date,profile?.joined_at,profile?.registered_at,profile?.date_registered
   ];
   const contributionMonthKey=row=>{
-   const candidates=[row.contribution_date,row.payment_date,row.date,row.created_at]
-    .map(monthKeyFromDate).filter(Boolean);
-   return candidates.sort()[0]||'';
+   // Prefer the date that identifies the contribution's covered/paid month.
+   // created_at is only a fallback: imported historical rows can share one
+   // creation timestamp even when their contribution_date spans many months.
+   const candidates=[row.contribution_date,row.payment_date,row.date,row.created_at];
+   for(const candidate of candidates){
+    const monthKey=monthKeyFromDate(candidate);
+    if(monthKey)return monthKey;
+   }
+   return '';
   };
   const explicitStartMonthKey=membershipDateCandidates.map(monthKeyFromDate).find(Boolean)||'';
   const firstActiveMonth=activeRows.map(contributionMonthKey).filter(Boolean).sort()[0]||'';
@@ -3182,20 +3188,20 @@ async function renderTeacherDashboard(profile,school){
   const [startYear,startMonth]=startMonthKey.split('-').map(Number);
   const expectedMonths=(now.getFullYear()-startYear)*12+(now.getMonth()+1-startMonth)+1;
   const rowMonthKey=contributionMonthKey;
-  const periodRows=activeRows.filter(row=>{
-   const rowMonth=rowMonthKey(row);
-   return rowMonth&&rowMonth>=startMonthKey&&rowMonth<=currentMonthKey;
-  });
-  // A month counts once regardless of how many separate contribution entries
-  // were recorded during that month. Reversed rows were removed by activeRows.
-  const paidMonthKeys=new Set(periodRows.map(rowMonthKey));
-  const paidMonths=Math.min(expectedMonths,paidMonthKeys.size);
-  const missedMonths=Math.max(0,expectedMonths-paidMonths);
+  // Paid reports every distinct active contribution month in the member's
+  // ledger, including valid history before a later profile registration date.
+  // Missed is evaluated only across months in the expected membership period.
+  const allPaidMonthKeys=new Set(activeRows.map(rowMonthKey).filter(Boolean));
+  const expectedPaidMonthKeys=new Set(activeRows.map(rowMonthKey).filter(rowMonth=>
+   rowMonth&&rowMonth>=startMonthKey&&rowMonth<=currentMonthKey
+  ));
+  const paidMonths=allPaidMonthKeys.size;
+  const missedMonths=Math.max(0,expectedMonths-expectedPaidMonthKeys.size);
   const arrears=Math.round(missedMonths*monthlyRate*100)/100;
-  if(arrears<=0.005){
+  if(missedMonths===0){
    setGapState('is-up-to-date','Up to date','Paid: '+paidMonths+' mos | Missed: 0 mos');
   }else{
-   setGapState('is-behind','GH₵ '+money(arrears),'Arrears · Paid: '+paidMonths+' mos | Missed: '+missedMonths+' mos');
+   setGapState('is-behind',missedMonths+' months missed','Paid: '+paidMonths+' mos | Missed: '+missedMonths+' mos · Arrears: GH₵ '+money(arrears));
   }
  };
 
