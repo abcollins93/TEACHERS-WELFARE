@@ -8287,5 +8287,13 @@ body:not(.sidebar-open){overflow-y:visible!important}
 @media(prefers-reduced-motion:reduce){#wfTeacherPanel #teacherOwnProfilePrint{transition:none!important}}
 @media print{#wfTeacherPanel #teacherOwnProfilePrint{display:none!important;visibility:hidden!important}}
 </style>
+
+<style id="welfare-verified-membership-hidden-state-fix-2026-11-29">
+/* Respect the existing hidden state on the shared teacher profile card.
+   Admin initialization keeps it hidden; authenticated member initialization
+   explicitly reveals it. This prevents the luxury grid styling from overriding
+   the native hidden attribute and leaves no reserved dashboard space. */
+#dashboard #teacherDashboardProfile[hidden]{display:none!important;}
+</style>
 </body>
 </html>
