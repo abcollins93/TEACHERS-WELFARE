@@ -279,7 +279,7 @@ body:has(#login:not(.hidden)) main{max-width:760px;margin:0 auto;padding:clamp(1
 
 
 /* Branded PWA launch splash and accessible loading state */
-#page-loader{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:24px;background:radial-gradient(ellipse at 50% 38%,rgba(31,65,111,.72),transparent 48%),linear-gradient(145deg,#071326 0%,#0b1d3a 58%,#030a16 100%);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:1;visibility:visible;pointer-events:auto;transition:opacity .55s ease,visibility 0s linear .55s}
+#page-loader{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:24px;background:radial-gradient(ellipse at 50% 38%,rgba(31,65,111,.72),transparent 48%),linear-gradient(145deg,#071326 0%,#0b1d3a 58%,#030a16 100%);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:1;visibility:visible;pointer-events:none;touch-action:pan-y;transition:opacity .55s ease,visibility 0s linear .55s}
 #page-loader.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
 .page-loader-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;width:min(100%,340px);min-width:0;padding:34px 26px 30px;border:1px solid rgba(214,166,55,.3);border-radius:26px;background:linear-gradient(150deg,rgba(15,39,72,.92),rgba(5,17,35,.94));box-shadow:0 28px 80px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.1);color:#fff;text-align:center}
 .page-loader-logo{display:block;width:clamp(86px,24vw,112px);height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 10px 22px rgba(0,0,0,.35))}
@@ -2363,6 +2363,11 @@ try{applyTheme(localStorage.getItem('welfare-theme')==='dark');}catch(_){}
 $('themeToggle').addEventListener('click',()=>{const dark=!document.documentElement.classList.contains('dark');applyTheme(dark);try{localStorage.setItem('welfare-theme',dark?'dark':'light');}catch(_){} });
 const sidebar=$('sidebarCollapse')?.closest('.sidebar');
 const mobileNavOverlay=$('mobile-nav-overlay');
+// Always begin with document scrolling unlocked; only the open mobile drawer may lock it.
+document.body.classList.remove('sidebar-open');
+document.documentElement.classList.remove('sidebar-scroll-locked');
+sidebar?.classList.remove('is-mobile-open','mobile-open');
+mobileNavOverlay?.classList.remove('is-open');
 function syncMobileNavState(isOpen,sidebarAlreadyToggled=false){
  if(!sidebar)return;
  // The drawer's transform-driving class is changed first; all remaining
@@ -2376,7 +2381,9 @@ function syncMobileNavState(isOpen,sidebarAlreadyToggled=false){
  toggle?.setAttribute('title',isOpen?'Close navigation menu':'Open navigation menu');
  const icon=toggle?.querySelector('i');
  if(icon)icon.className=isOpen?'fa-solid fa-xmark':'fa-solid fa-bars';
- document.body.classList.toggle('sidebar-open',isOpen);
+ const lockBackground=!!(isOpen&&window.matchMedia('(max-width: 950px)').matches);
+ document.body.classList.toggle('sidebar-open',lockBackground);
+ document.documentElement.classList.toggle('sidebar-scroll-locked',lockBackground);
 }
 function closeMobileNav(){syncMobileNavState(false);}
 function openMobileNav(){syncMobileNavState(true);}
@@ -4406,7 +4413,7 @@ try{
  }catch(error){console.error('[School Welfare] Startup failed:',error);hidePageLoader();}
 })();
 </script>
-<script src="school-portal-workflows.js?v=20261129-bulk-teacher-accent-v32" onload="window.__welfareWorkflowScriptLoaded=true" onerror="window.__welfareWorkflowInitialScriptFailed=true;(function(){var s=document.createElement('script');s.src='./school-portal-workflows.js?v=20261129-bulk-teacher-accent-v32&retry='+Date.now();s.async=true;s.onload=function(){window.__welfareWorkflowScriptLoaded=true};s.onerror=function(){window.__welfareWorkflowScriptError='Workflow bundle could not be downloaded';window.dispatchEvent(new Event('welfare-workflows-load-error'))};document.head.appendChild(s)})()"></script>
+<script src="school-portal-workflows.js?v=20261129-bulk-teacher-accent-v32" async onload="window.__welfareWorkflowScriptLoaded=true" onerror="window.__welfareWorkflowInitialScriptFailed=true;(function(){var s=document.createElement('script');s.src='./school-portal-workflows.js?v=20261129-bulk-teacher-accent-v32&retry='+Date.now();s.async=true;s.onload=function(){window.__welfareWorkflowScriptLoaded=true};s.onerror=function(){window.__welfareWorkflowScriptError='Workflow bundle could not be downloaded';window.dispatchEvent(new Event('welfare-workflows-load-error'))};document.head.appendChild(s)})()"></script>
 <script>
 /* Unified, role-aware sidebar navigation for authenticated school tenants. */
 (function(){
@@ -4445,6 +4452,7 @@ try{
    overlay.style.setProperty('pointer-events','none');
   }
   document.body.classList.remove('sidebar-open');
+  document.documentElement.classList.remove('sidebar-scroll-locked');
   const toggle=document.getElementById('mobileNavToggle');
   if(toggle){
    toggle.setAttribute('aria-expanded','false');
@@ -8001,5 +8009,19 @@ body:has(#login:not(.hidden)) main{margin-top:0!important;padding-top:0!importan
 }
 </style>
 
+<style id="welfare-mobile-drawer-scroll-lock-final-2026-11-29">
+/* The document remains the mobile scroll owner until the drawer is actually open. */
+html{overflow-y:auto!important}
+html.sidebar-scroll-locked{overflow-y:hidden!important;overscroll-behavior-y:none!important}
+body:not(.sidebar-open){overflow-y:visible!important}
+@media(min-width:951px){
+ html.sidebar-scroll-locked{overflow-y:auto!important;overscroll-behavior-y:auto!important}
+ body.sidebar-open{overflow-y:visible!important}
+}
+@media(max-width:950px){
+ body.sidebar-open{overflow:hidden!important}
+ #page-loader{pointer-events:none!important;touch-action:pan-y!important}
+}
+</style>
 </body>
 </html>
