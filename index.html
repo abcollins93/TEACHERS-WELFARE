@@ -5430,27 +5430,55 @@ async function masterLoadSchools() {
     let teacherCountsAvailable = true;
     let teacherCountsIncomplete = false;
     try {
-      // teachers.school_id references schools.id; map each directory school by
-      // its unique code rather than assuming platform_schools.id is the same UUID.
+      // Link each platform directory row to a verified schools row by UUID
+      // (school_id) and/or normalized school code. If both resolve, they must
+      // identify the same school to prevent cross-tenant attribution.
       const { data: schoolRows, error: schoolLookupError } = await supabaseClient.from('schools').select('id, school_code');
       if (schoolLookupError) throw schoolLookupError;
-      const schoolIdByCode = new Map((Array.isArray(schoolRows) ? schoolRows : [])
-        .map(row => [String(row.school_code || '').trim().toUpperCase(), String(row.id || '')])
-        .filter(([code, id]) => code && id));
-      // Exact head counts avoid downloading member rows or truncating at the
-      // REST API's page-size limit as the number of adopting schools grows.
+      const verifiedSchools = Array.isArray(schoolRows) ? schoolRows : [];
+      const verifiedSchoolById = new Map(verifiedSchools
+        .map(row => [String(row.id || '').trim(), row])
+        .filter(([id]) => id));
+      const verifiedSchoolsByCode = new Map();
+      verifiedSchools.forEach(row => {
+        const code = String(row.school_code || '').trim().toUpperCase();
+        if (!code) return;
+        if (!verifiedSchoolsByCode.has(code)) verifiedSchoolsByCode.set(code, []);
+        verifiedSchoolsByCode.get(code).push(row);
+      });
+      const resolveVerifiedSchool = directorySchool => {
+        const directoryId = String(directorySchool.id || '').trim();
+        const directoryCode = String(directorySchool.school_code || '').trim().toUpperCase();
+        const idMatch = directoryId ? verifiedSchoolById.get(directoryId) : null;
+        const codeMatches = directoryCode ? (verifiedSchoolsByCode.get(directoryCode) || []) : [];
+        const codeMatch = codeMatches.length === 1 ? codeMatches[0] : null;
+        if (idMatch && codeMatch && String(idMatch.id) !== String(codeMatch.id)) return null;
+        return idMatch || codeMatch || null;
+      };
+      // Exact head counts avoid downloading teacher rows or REST page-size
+      // truncation. A verified school with no teachers returns numeric zero.
+      const unmatchedDirectorySchoolIds = new Set();
       const countResults = await Promise.all(schools.map(async school => {
-        const code = String(school.school_code || '').trim().toUpperCase();
-        const schoolId = schoolIdByCode.get(code);
-        if (!schoolId) return [String(school.id), null];
+        const directoryId = String(school.id);
+        const verifiedSchool = resolveVerifiedSchool(school);
+        if (!verifiedSchool) {
+          unmatchedDirectorySchoolIds.add(directoryId);
+          return [directoryId, null];
+        }
         const { count, error: countError } = await supabaseClient.from('teachers')
           .select('id', { count: 'exact', head: true })
-          .eq('school_id', schoolId);
+          .eq('school_id', String(verifiedSchool.id));
         if (countError) throw countError;
-        return [String(school.id), count === null || count === undefined ? null : (Number.isFinite(Number(count)) ? Number(count) : null)];
+        const exactCount = Number(count);
+        if (count === null || count === undefined || !Number.isFinite(exactCount)) {
+          throw new Error('An exact teacher count was not returned for verified school ' + String(verifiedSchool.school_code || directoryId) + '.');
+        }
+        return [directoryId, exactCount];
       }));
       teacherCountBySchoolId = new Map(countResults);
-      teacherCountsIncomplete = countResults.some(([, count]) => count === null);
+      // Only genuinely unresolved/conflicting school links trigger the
+      // unmatched warning. A successful exact count of zero is displayed as 0.
+      teacherCountsIncomplete = unmatchedDirectorySchoolIds.size > 0;
     } catch (countError) {
       teacherCountsAvailable = false;
       console.warn('Master school directory teacher counts unavailable:', countError?.message || countError);
