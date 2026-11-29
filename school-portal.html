@@ -2766,7 +2766,35 @@ async function renderTeacherDashboard(profile,school){
 
    exportFrame=document.createElement('div');
    exportFrame.className='teacher-id-export-frame';
-   exportFrame.style.cssText='position:fixed;left:-12000px;top:0;width:968px;height:600px;padding:4px;box-sizing:border-box;overflow:hidden;background:#0b1d3a;pointer-events:none;';
+   exportFrame.id='teacher-id-export-frame';
+   exportFrame.style.cssText='position:fixed;left:-12000px;top:0;width:968px;height:600px;padding:4px;box-sizing:border-box;overflow:hidden;background:#10233F;pointer-events:none;';
+   exportCard.style.setProperty('background','#10233F','important');
+   exportCard.style.setProperty('background-color','#10233F','important');
+   exportCard.style.setProperty('background-image','none','important');
+   exportCard.style.setProperty('box-shadow','none','important');
+   const exportSurfaceStyle=document.createElement('style');
+   exportSurfaceStyle.id='teacher-id-export-opaque-surface-style';
+   exportSurfaceStyle.textContent=`
+    #teacher-id-export-frame .teacher-id-export-card,
+    #teacher-id-export-frame .teacher-id-export-card.teacher-id-front{
+     background:#10233F!important;background-color:#10233F!important;background-image:none!important;
+     opacity:1!important;filter:none!important;mix-blend-mode:normal!important;box-shadow:none!important;
+    }
+    #teacher-id-export-frame .teacher-id-export-card::before,
+    #teacher-id-export-frame .teacher-id-export-card::after,
+    #teacher-id-export-frame .teacher-id-export-card.teacher-id-front::before,
+    #teacher-id-export-frame .teacher-id-export-card.teacher-id-front::after{
+     content:none!important;display:none!important;opacity:0!important;background:none!important;
+     box-shadow:none!important;filter:none!important;mix-blend-mode:normal!important;
+    }
+    #teacher-id-export-frame .teacher-id-export-card .teacher-id-brand,
+    #teacher-id-export-frame .teacher-id-export-card .teacher-id-front-body,
+    #teacher-id-export-frame .teacher-id-export-card .teacher-id-person,
+    #teacher-id-export-frame .teacher-id-export-card .teacher-id-footer{
+     opacity:1!important;filter:none!important;mix-blend-mode:normal!important;
+    }
+   `;
+   document.head.appendChild(exportSurfaceStyle);
    exportFrame.appendChild(exportCard);
    document.body.appendChild(exportFrame);
    await nextPaint();
@@ -2791,6 +2819,7 @@ async function renderTeacherDashboard(profile,school){
    console.warn('[Digital ID] Image export failed:',exportError);
    if(notice)notice.textContent=exportError?.message||'Unable to export the card image. Please try again.';
   }finally{
+   document.getElementById('teacher-id-export-opaque-surface-style')?.remove();
    exportFrame?.remove();
    delete idDownload.dataset.exportBusy;
    idDownload.disabled=!!idSuspended;
