@@ -3155,26 +3155,9 @@ async function renderTeacherDashboard(profile,school){
   const now=new Date();
   const currentMonthKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
   const activeRows=teacherContributionRows.filter(row=>isMyTeacherContribution(row)&&isActiveTeacherContribution(row));
-  // Assess only the current calendar year. Dues begin in January unless
-  // the member joined later this year; an older start date never carries
-  // previous-year arrears into this card.
-  const membershipDateCandidates=[
-   teacherRecord?.registration_date,teacherRecord?.joined_at,teacherRecord?.registered_at,teacherRecord?.date_registered,
-   profile?.registration_date,profile?.joined_at,profile?.registered_at,profile?.date_registered
-  ];
-  const schoolContext=window.schoolSettings||window.__welfareCurrentSchool||{};
-  const fundStartCandidates=[
-   schoolContext.active_fund_start_date,schoolContext.activeFundStartDate,
-   schoolContext.active_fund_start,schoolContext.activeFundStart,
-   schoolContext.fund_start_date,schoolContext.fundStartDate,
-   schoolContext.fund_start,schoolContext.fundStart,
-   schoolContext.welfare_fund_start_date,schoolContext.welfareFundStartDate,
-   schoolContext.contribution_start_date,schoolContext.contributionStartDate,
-   schoolContext.contribution_start,schoolContext.contributionStart,
-   schoolContext.fund_start_month,schoolContext.fundStartMonth,
-   schoolContext.welfare_start_date,schoolContext.welfareStartDate,
-   schoolContext.start_date,schoolContext.startDate
-  ];
+  // Count only active, non-reversed personal contributions in the current
+  // calendar year, through the current month. Earlier years and future-dated
+  // entries cannot affect this year's paid-month total.
   const contributionMonthKey=row=>{
    // Prefer the date identifying the contribution's covered/paid month.
    // created_at is only a fallback for imported records without a payment date.
@@ -3187,26 +3170,12 @@ async function renderTeacherDashboard(profile,school){
   };
   const currentYear=now.getFullYear();
   const currentYearPrefix=String(currentYear)+'-';
-  const currentYearStartKey=currentYearPrefix+'01';
-  const membershipStartMonthKey=membershipDateCandidates.map(monthKeyFromDate).filter(Boolean).sort()[0]||'';
-  const activeFundStartMonthKey=fundStartCandidates.map(monthKeyFromDate).filter(Boolean).sort()[0]||'';
-  const memberStartMonthKey=membershipStartMonthKey||activeFundStartMonthKey;
-  const startMonthKey=memberStartMonthKey&&memberStartMonthKey.startsWith(currentYearPrefix)
-   ?memberStartMonthKey
-   :memberStartMonthKey>currentMonthKey?memberStartMonthKey
-   :currentYearStartKey;
-  const dueStartMonthKey=startMonthKey>currentMonthKey?'':startMonthKey;
+  const elapsedMonthsInCurrentYear=now.getMonth()+1;
   const currentYearPaidMonthKeys=new Set(activeRows.map(contributionMonthKey).filter(key=>
-   key.startsWith(currentYearPrefix)
+   key.startsWith(currentYearPrefix)&&key<=currentMonthKey
   ));
   const paidMonthsCount=currentYearPaidMonthKeys.size;
-  const paidDueMonthKeys=new Set([...currentYearPaidMonthKeys].filter(key=>
-   dueStartMonthKey&&key>=dueStartMonthKey&&key<=currentMonthKey
-  ));
-  const expectedMonthsToDate=dueStartMonthKey
-   ?(now.getMonth()+1-Number(dueStartMonthKey.slice(5,7))+1)
-   :0;
-  const missedMonths=Math.max(0,expectedMonthsToDate-paidDueMonthKeys.size);
+  const missedMonths=Math.max(0,elapsedMonthsInCurrentYear-paidMonthsCount);
   const arrears=Math.round(missedMonths*monthlyRate*100)/100;
   const missedHeadline=missedMonths===0?'Up to date':missedMonths===1?'1 month missed':missedMonths+' months missed';
   if(missedMonths===0){

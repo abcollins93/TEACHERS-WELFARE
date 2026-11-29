@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_VERSION='twf-pwa-shell-v85-member-contribution-status-current-year';
+const CACHE_VERSION='twf-pwa-shell-v86-member-contribution-elapsed-months';
 const STATEMENT_CACHE='twf-cached-statements-v1';
 const NETWORK_TIMEOUT_MS=8000;
 const STATIC_TIMEOUT_MS=6500;
