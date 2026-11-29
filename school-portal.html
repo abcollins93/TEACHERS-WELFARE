@@ -2131,7 +2131,7 @@ body:has(#login:not(.hidden)) header.top{display:none!important}
 <p id="teacherLoginMessage" class="muted" role="status" aria-live="polite">First login password: your Staff ID. You will be asked to create a new password after signing in.</p>
 <button id="teacherLoginButton" type="submit" class="secondary" style="width:100%">Secure Teacher Sign In</button><button id="teacherForgotPreview" type="button" class="secondary" style="width:100%;margin-top:8px">Forgot password?</button></form></section>
 </section>
-<section id="dashboard" class="hidden"><div class="dash-layout"><aside class="sidebar" id="schoolSidebar"><div class="sidebar-brand"><div class="sidebar-brand-mark"><i class="fa-solid fa-graduation-cap"></i></div><div class="sidebar-brand-copy"><strong id="sideSchoolName">School dashboard</strong><small>TEACHERS WELFARE FUND</small></div><button id="sidebarCollapse" class="sidebar-close" type="button" aria-label="Collapse sidebar" aria-expanded="true"><i class="fa-solid fa-xmark"></i></button></div><div class="sidebar-section-label">Main menu</div><button class="navbtn active" data-target="schoolOverview"><i class="fa-solid fa-chart-pie"></i><span>Dashboard</span></button><button class="navbtn" data-target="wfTeacherPanel"><i class="fa-solid fa-user-circle"></i><span>Teacher profile</span></button>
+<section id="dashboard" class="hidden"><div id="postLoginRenderLoader" class="post-login-render-loader" role="status" aria-live="polite" aria-label="Loading your school workspace" aria-busy="true" hidden><span class="post-login-render-tiles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="post-login-render-label">Preparing your workspace…</span></div><div class="dash-layout"><aside class="sidebar" id="schoolSidebar"><div class="sidebar-brand"><div class="sidebar-brand-mark"><i class="fa-solid fa-graduation-cap"></i></div><div class="sidebar-brand-copy"><strong id="sideSchoolName">School dashboard</strong><small>TEACHERS WELFARE FUND</small></div><button id="sidebarCollapse" class="sidebar-close" type="button" aria-label="Collapse sidebar" aria-expanded="true"><i class="fa-solid fa-xmark"></i></button></div><div class="sidebar-section-label">Main menu</div><button class="navbtn active" data-target="schoolOverview"><i class="fa-solid fa-chart-pie"></i><span>Dashboard</span></button><button class="navbtn" data-target="wfTeacherPanel"><i class="fa-solid fa-user-circle"></i><span>Teacher profile</span></button>
 <button class="navbtn" data-target="teacherProfileViewer"><i class="fa-solid fa-id-card"></i><span>Profile viewer</span></button><button class="navbtn" data-target="schoolTeachers"><i class="fa-solid fa-users"></i><span>Teachers &amp; Members</span></button><button class="navbtn" data-target="wfContributionPanel"><i class="fa-solid fa-money-bill-wave"></i><span>Contributions</span></button><button class="navbtn" data-target="wfPayoutPanel"><i class="fa-solid fa-hand-holding-heart"></i><span>Welfare &amp; Payouts</span></button><button class="navbtn" data-target="wfReportsPanel"><i class="fa-solid fa-file-invoice-dollar"></i><span>Statements &amp; Reports</span></button><div class="sidebar-section-label sidebar-admin-label">Administration</div><button class="navbtn" data-target="wfAdminPanel"><i class="fa-solid fa-user-shield"></i><span>Admin panel</span></button><button class="navbtn" data-target="wfAuditPanel"><i class="fa-solid fa-clipboard-list"></i><span>Audit trail dashboard</span></button><button type="button" class="navbtn" id="sidebarLogout"><i class="fa-solid fa-right-from-bracket"></i><span>Sign out</span></button><div class="sidebar-account"><div class="sidebar-account-mark"><i class="fa-solid fa-user-shield"></i></div><div class="sidebar-account-copy"><strong>School Administrator</strong><small id="sideSchoolCode">Verified school account</small></div></div></aside><div><div class="panel" id="schoolOverview">
 <div class="portal-hero"><div class="dashboard-welcome-greeting"><span id="dashboardGreeting">HI, ADMIN!</span></div><div class="portal-hero-badge"><i class="fa-solid fa-shield-heart"></i> Official Welfare Hub</div><h1>Empowering Our Educators Through Solidarity</h1><p id="schoolDescription">Providing mutual financial support, social welfare benefits, and transparent monthly record-keeping for this school.</p></div>
 
@@ -2528,7 +2528,11 @@ window.getLoggedInTeacherData=async function(profile,school){
  if(error)return {data:null,error};
  return {data:data?window.normalizeTeacherProfileRecord(data,profile):window.normalizeTeacherProfileRecord(profile),error:null};
 };
+function startPostLoginRenderLoader(){const loader=document.getElementById('postLoginRenderLoader');if(!loader)return;loader.hidden=false;loader.setAttribute('aria-busy','true');}
+function finishPostLoginRenderLoader(){const loader=document.getElementById('postLoginRenderLoader');if(!loader)return;loader.hidden=true;loader.setAttribute('aria-busy','false');}
 async function renderTeacherDashboard(profile,school){
+ startPostLoginRenderLoader();
+ $('dashboard').classList.remove('hidden');
  window.__welfareCurrentRole='teacher';window.__welfareSetRoleMarker?.('member');window.__welfareSyncSidebarNavigation?.();
  window.__welfareCurrentSchool=school;
  window.__welfareMemberProfileReady=new Promise(resolve=>{window.__welfareResolveMemberProfileReady=resolve;});
@@ -3396,6 +3400,7 @@ async function renderTeacherDashboard(profile,school){
  void startAccountSettingsInitialization(client,school,'teacher');
  showLoginWelcome(teacherName,'Teacher',school.name);
  window.finishTenantSkeletons?.();
+ finishPostLoginRenderLoader();
  resetInactivityTimer();
 }
 
@@ -3585,6 +3590,7 @@ async function showDashboardInternal(){
  const {data:{user},error:userErr}=await withPortalTimeout(client.auth.getUser(),15000,'Administrator identity verification timed out.');
  if(userErr||!user||String(activeSession.user?.id||'')!==String(user.id||''))throw new Error('Your administrator session could not be verified. Please sign in again.');
  window.__welfareWelcomeLoginKey=String(user.id||'');
+ startPostLoginRenderLoader();
  window.startTenantSkeletons?.();
  const {data:teacherProfiles,error:teacherProfileError}=await withPortalTimeout(client.rpc('get_my_teacher_profile'),15000,'Teacher account verification timed out.');
  const teacherProfile=Array.isArray(teacherProfiles)?teacherProfiles[0]:teacherProfiles;
@@ -4026,6 +4032,7 @@ $('lastActivity').textContent=latestActivity.some(item=>item.error)?'Unavailable
   }catch(error){console.error('[School Welfare] School summary PDF failed:',error);progress.textContent=error?.message||'The school PDF could not be generated. Please try again.';progress.className='error';}
   finally{schoolPdfButton.disabled=false;schoolPdfButton.removeAttribute('aria-busy');schoolPdfButton.innerHTML=originalButtonHtml;}
  };
+ await Promise.resolve(workflowMount);
  showLoginWelcome('Admin','School Administrator',school.name);
 }
 async function showDashboard(){
@@ -4037,7 +4044,7 @@ async function showDashboard(){
   $('login')?.classList.remove('hidden');$('dashboard')?.classList.add('hidden');
   window.finishTenantSkeletons?.();
   return false;
- }finally{hidePageLoader();}
+ }finally{finishPostLoginRenderLoader();hidePageLoader();}
 }
 $('teacherLoginForm').addEventListener('submit',async e=>{
  e.preventDefault();
@@ -4147,7 +4154,7 @@ $('teacherLoginForm').addEventListener('submit',async e=>{
   message.className='error';
   message.textContent=err?.message||'Teacher sign-in was not accepted. Confirm your Staff ID and temporary password with your school administrator.';
  }finally{
-  button.disabled=false;hidePageLoader();console.groupEnd();
+  button.disabled=false;finishPostLoginRenderLoader();hidePageLoader();console.groupEnd();
  }
 });
 $('teacherForgotPreview').addEventListener('click',()=>{ $('teacherLoginMessage').className='muted';$('teacherLoginMessage').textContent='For secure recovery, contact your school administrator to verify your identity and reset your account.';});
@@ -5592,6 +5599,23 @@ body:has(#login:not(.hidden)) main{
 @media(prefers-reduced-motion:reduce){.welfare-skeleton{animation:none!important;background-position:50% 0!important}}
 </style>
 
+<style id="post-login-render-loader-styles">
+.post-login-render-loader{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:78px;margin:0 0 16px;padding:14px 18px;border:1px solid #dce4ef;border-radius:15px;background:rgba(255,255,255,.88);color:#203653;pointer-events:none;user-select:none}
+.post-login-render-loader[hidden]{display:none!important}
+.post-login-render-tiles{display:grid;grid-template-columns:repeat(3,9px);grid-template-rows:repeat(3,9px);gap:4px;flex:0 0 auto}
+.post-login-render-tiles i{display:block;width:9px;height:9px;border-radius:3px;background:#d6a637;opacity:.35;transform:scale(.78);animation:postLoginTilePulse 1.05s ease-in-out infinite}
+.post-login-render-tiles i:nth-child(2),.post-login-render-tiles i:nth-child(4){animation-delay:.12s}
+.post-login-render-tiles i:nth-child(3),.post-login-render-tiles i:nth-child(7){animation-delay:.24s}
+.post-login-render-tiles i:nth-child(5),.post-login-render-tiles i:nth-child(8){animation-delay:.36s}
+.post-login-render-tiles i:nth-child(6),.post-login-render-tiles i:nth-child(9){animation-delay:.48s}
+.post-login-render-label{font-size:.82rem;font-weight:750;letter-spacing:.005em;color:#42536b}
+.dark .post-login-render-loader{background:#0b1d3a;border-color:#354862;color:#e6edf7}
+.dark .post-login-render-label{color:#d5dfec}
+.dark .post-login-render-tiles i{background:#f1c75c}
+@keyframes postLoginTilePulse{0%,100%{opacity:.38;transform:scale(.78)}50%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.post-login-render-tiles i{animation:none!important;opacity:.9;transform:none}}
+@media(max-width:560px){.post-login-render-loader{min-height:68px;margin-bottom:12px;padding:12px 14px}}
+</style>
 <script id="tenant-skeleton-loading">
 (function(){
  const ids=['teacherCount','contributionTotal','payoutTotal','monthlyContributionTotal','netTotal','standardDuesMetric','lastActivity','teacherDashboardName','teacherDashboardPhone','teacherDashboardClass','teacherOwnName','teacherOwnRank','teacherOwnStaffId','teacherOwnRegistration','teacherOwnMembership'];
