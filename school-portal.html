@@ -2387,6 +2387,9 @@ function syncMobileNavState(isOpen,sidebarAlreadyToggled=false){
 }
 function closeMobileNav(){syncMobileNavState(false);}
 function openMobileNav(){syncMobileNavState(true);}
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&sidebar?.classList.contains('is-mobile-open'))closeMobileNav();
+});
 // Release the mobile-only scroll lock if the viewport changes or the page is backgrounded.
 window.addEventListener('resize',()=>{if(!window.matchMedia('(max-width: 950px)').matches)closeMobileNav();},{passive:true});
 window.addEventListener('pagehide',closeMobileNav,{once:true});
