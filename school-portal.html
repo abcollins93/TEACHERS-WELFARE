@@ -3041,11 +3041,13 @@ async function renderTeacherDashboard(profile,school){
  ]);
  // Member ledger rows must explicitly match both the authenticated teacher and active tenant.
  const memberScopeRowsValid=rows=>Array.isArray(rows)&&rows.every(row=>String(row?.teacher_id||'')===String(teacherId)&&String(row?.school_id||'')===String(school.id));
+ const tenantSummaryRowsValid=rows=>Array.isArray(rows)&&rows.length>0&&rows.every(row=>!row?.school_id||String(row.school_id)===String(school.id));
+ const schoolFundRaw=schoolFundRows?.[0]?.total_fund_balance;
  let personalContributionRpcLoadError=!!ce||!memberScopeRowsValid(cs||[]);
  let contributionLoadError=personalContributionRpcLoadError||!!pcfe;
  let schoolPayoutLoadError=!!pe||!memberScopeRowsValid(ps||[]);
- let schoolFundSummaryError=sfse;
- let schoolFundBalance=sfse?null:Number(schoolFundRows?.[0]?.total_fund_balance||0);
+ let schoolFundSummaryError=!!sfse||!tenantSummaryRowsValid(schoolFundRows)||schoolFundRaw===null||schoolFundRaw===undefined||!Number.isFinite(Number(schoolFundRaw));
+ let schoolFundBalance=schoolFundSummaryError?null:Number(schoolFundRaw);
  const contributions=personalContributionRpcLoadError?[]:(cs||[]);
  const isActiveMemberPayout=row=>{
   const amount=Number(row?.amount);
@@ -3341,7 +3343,8 @@ async function renderTeacherDashboard(profile,school){
    else{payouts.splice(0,payouts.length);schoolPayoutLoadError=true;}
    if(!freshContributionFeed.error){teacherContributionRows=freshContributionFeed.data||[];contributionLoadError=personalContributionRpcLoadError;}
    else{teacherContributionRows=[];contributionLoadError=true;}
-   if(!freshSchoolFundSummary.error){schoolFundBalance=Number(freshSchoolFundSummary.data?.[0]?.total_fund_balance||0);schoolFundSummaryError=false;}
+   const freshFundRaw=freshSchoolFundSummary.data?.[0]?.total_fund_balance;
+   if(!freshSchoolFundSummary.error&&tenantSummaryRowsValid(freshSchoolFundSummary.data)&&freshFundRaw!==null&&freshFundRaw!==undefined&&Number.isFinite(Number(freshFundRaw))){schoolFundBalance=Number(freshFundRaw);schoolFundSummaryError=false;}
    else{schoolFundBalance=null;schoolFundSummaryError=true;}
    if(!freshRegisteredMemberCount.error){$('teacherCount').textContent=String(Number(freshRegisteredMemberCount.data||0));}else $('teacherCount').textContent='Unavailable';
    activeTeacherContributionRows=teacherContributionRows.filter(row=>isMyTeacherContribution(row)&&isActiveTeacherContribution(row));
@@ -3529,7 +3532,7 @@ async function renderTeacherDashboard(profile,school){
    const [{data:ownContributions,error:contributionError},{data:ownPayouts,error:payoutError},{data:statementFundRows,error:statementFundError},{data:statementContributionFeed,error:statementContributionFeedError}]=await Promise.all([
     client.rpc('get_my_teacher_contributions'),client.rpc('get_my_teacher_payouts'),client.rpc('get_my_school_fund_summary'),client.rpc('get_my_teacher_contribution_feed')
    ]);
-   if(contributionError||payoutError||statementFundError||statementContributionFeedError||!statementFundRows?.length)throw new Error('Your personal financial records and school fund summary could not be retrieved securely. No PDF was generated.');
+   if(contributionError||payoutError||statementFundError||statementContributionFeedError||!tenantSummaryRowsValid(statementFundRows)||statementFundRows.some(row=>row.school_id&&String(row.school_id)!==String(school.id)))throw new Error('Your personal financial records and school fund summary could not be retrieved securely for this school. No PDF was generated.');
    const personalContributionsAll=(ownContributions||[]).filter(x=>String(x.teacher_id)===verifiedTeacherId&&String(x.school_id)===String(school.id));
    // get_my_teacher_payouts() is already secured to auth.uid() through
    // teacher_accounts; the payout table's authoritative owner key is teacher_id.
@@ -3566,7 +3569,9 @@ async function renderTeacherDashboard(profile,school){
     return true;
    });
    const activePersonalContributionTotal=personalContributionFeed.filter(x=>isMyTeacherContribution(x)&&isActiveTeacherContribution(x)).reduce((sum,x)=>sum+Number(x.amount||0),0);
-   const schoolWideFundBalance=Number(statementFundRows[0].total_fund_balance||0);
+   const schoolFundRaw=statementFundRows[0].total_fund_balance;
+   const schoolWideFundBalance=Number(schoolFundRaw);
+   if(schoolFundRaw===null||schoolFundRaw===undefined||!Number.isFinite(schoolWideFundBalance))throw new Error('The school fund balance returned an invalid amount. No PDF was generated.');
    let teacherStandardMonthlyDues=0;
    const {data:teacherDuesSetting,error:teacherDuesError}=await client.rpc('get_my_teacher_school_standard_dues');
    if(!teacherDuesError)teacherStandardMonthlyDues=Number(teacherDuesSetting||0);
