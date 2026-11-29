@@ -3220,8 +3220,9 @@ async function renderTeacherDashboard(profile,school){
    const yearPaid=ledgerRows.reduce((sum,row)=>{
     const raw=String(row.payment_date||row.contribution_date||row.date||'').trim();
     const match=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    const rowYear=match?Number(match[1]):NaN;
-    return Number.isFinite(rowYear)&&rowYear===currentYear?sum+Math.max(0,Number(row.amount)||0):sum;
+    const rowYear=match?Number(match[1]):NaN,rowMonth=match?Number(match[2]):NaN;
+    return Number.isFinite(rowYear)&&rowYear===currentYear&&rowMonth>=firstEligibleMonth&&rowMonth<=currentMonthNumber
+     ?sum+Math.max(0,Number(row.amount)||0):sum;
    },0);
    return {yearPaid,ledgerRows};
   };
@@ -3243,9 +3244,9 @@ async function renderTeacherDashboard(profile,school){
   if(reminder){
    const monthKeyNow=currentYear+'-'+String(now.getMonth()+1).padStart(2,'0');
    const currentMonthPaid=activeTeacherContributionRows.reduce((sum,row)=>String(row.payment_date||row.contribution_date||row.date||'').slice(0,7)===monthKeyNow?sum+Math.max(0,Number(row.amount)||0):sum,0);
-   const outstanding=Math.max(0,safeMonthlyDues-currentMonthPaid);
+   const outstanding=elapsedMonths>0?Math.max(0,safeMonthlyDues-currentMonthPaid):0;
    reminder.classList.toggle('is-paid',outstanding<=0);
-   reminder.textContent=outstanding>0?'Monthly dues reminder: '+cash(outstanding)+' remains for '+now.toLocaleDateString('en-GH',{month:'long'})+'. Please submit your contribution.':'Your current-month standard dues are up to date. Thank you for supporting your school welfare fund.';
+   reminder.textContent=elapsedMonths===0?'No monthly dues are due yet for this member.':outstanding>0?'Monthly dues reminder: '+cash(outstanding)+' remains for '+now.toLocaleDateString('en-GH',{month:'long'})+'. Please submit your contribution.':'Your current-month standard dues are up to date. Thank you for supporting your school welfare fund.';
   }
   card.hidden=false;
  };
