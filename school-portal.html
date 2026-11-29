@@ -3218,6 +3218,12 @@ async function renderTeacherDashboard(profile,school){
  const renderTeacherContributionProgress=()=>{
   const card=$('teacherContributionProgress');
   if(!card)return;
+  if(contributionLoadError){
+   if($('teacherProgressPercent'))$('teacherProgressPercent').textContent='Unavailable';
+   if($('teacherProgressFraction'))$('teacherProgressFraction').textContent='Personal contribution records unavailable';
+   if($('teacherProgressReminder'))$('teacherProgressReminder').textContent='Your contribution progress cannot be calculated until your personal records are verified.';
+   card.hidden=false;return;
+  }
   const now=new Date();
   const currentYear=now.getFullYear();
   const currentMonth=now.getMonth()+1;
