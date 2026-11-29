@@ -2111,7 +2111,11 @@ body:has(#login:not(.hidden)) header.top{display:none!important}
 :where(.table-wrap,.table-responsive,.wf-financial-chart-scroll,.wf-dues-matrix-scroll,.wf-admin-quick-pills,[data-scroll-container],.sidebar .sidebar-nav){-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .wf-financial-chart-scroll{touch-action:pan-x pan-y}
 @media(hover:none) and (pointer:coarse){html,body{scroll-behavior:auto!important;overscroll-behavior-x:none}#dashboard,.dash-layout,.sidebar,.table-wrap,.table-responsive,[data-scroll-container]{-webkit-overflow-scrolling:touch}}
-</style></head><body>
+</style><style id="admin-dashboard-hide-member-verified-card-2026-11-29">
+/* The member card's visual grid uses !important; honor its hidden state on admin views. */
+#dashboard #teacherDashboardProfile[hidden]{display:none!important}
+</style>
+</head><body>
 <div id="mobile-nav-overlay" aria-hidden="true"></div>
 <div id="page-loader" role="status" aria-live="polite" aria-label="Loading Teachers Welfare Portal" aria-hidden="false">
  <div class="page-loader-card">
