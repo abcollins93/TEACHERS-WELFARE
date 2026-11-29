@@ -5431,25 +5431,24 @@ async function masterLoadSchools() {
     try {
       // teachers.school_id references schools.id; map each directory school by
       // its unique code rather than assuming platform_schools.id is the same UUID.
-      const [{ data: schoolRows, error: schoolLookupError }, { data: teacherRows, error: teacherLookupError }] = await Promise.all([
-        supabaseClient.from('schools').select('id, school_code'),
-        supabaseClient.from('teachers').select('school_id')
-      ]);
+      const { data: schoolRows, error: schoolLookupError } = await supabaseClient.from('schools').select('id, school_code');
       if (schoolLookupError) throw schoolLookupError;
-      if (teacherLookupError) throw teacherLookupError;
       const schoolIdByCode = new Map((Array.isArray(schoolRows) ? schoolRows : [])
         .map(row => [String(row.school_code || '').trim().toUpperCase(), String(row.id || '')])
         .filter(([code, id]) => code && id));
-      const countsById = new Map();
-      (Array.isArray(teacherRows) ? teacherRows : []).forEach(teacher => {
-        const id = String(teacher.school_id || '');
-        if (id) countsById.set(id, (countsById.get(id) || 0) + 1);
-      });
-      teacherCountBySchoolId = new Map(schools.map(school => {
+      // Exact head counts avoid downloading member rows or truncating at the
+      // REST API's page-size limit as the number of adopting schools grows.
+      const countResults = await Promise.all(schools.map(async school => {
         const code = String(school.school_code || '').trim().toUpperCase();
         const schoolId = schoolIdByCode.get(code);
-        return [String(school.id), schoolId ? (countsById.get(schoolId) || 0) : null];
+        if (!schoolId) return [String(school.id), null];
+        const { count, error: countError } = await supabaseClient.from('teachers')
+          .select('id', { count: 'exact', head: true })
+          .eq('school_id', schoolId);
+        if (countError) throw countError;
+        return [String(school.id), Number.isFinite(Number(count)) ? Number(count) : 0];
       }));
+      teacherCountBySchoolId = new Map(countResults);
     } catch (countError) {
       teacherCountsAvailable = false;
       console.warn('Master school directory teacher counts unavailable:', countError?.message || countError);
