@@ -1268,7 +1268,7 @@ window.initSchoolWorkflows=async function(client,school,refresh){
  // Compatibility fallbacks run only if the full teacher projection is unavailable.
  let [tr,cr,pr,rr,ar]=await Promise.all([
    teacherQuery('*'),
-   loadSource('contribution ledger',()=>client.from('contributions').select('id,teacher_id,amount,date,reference').eq('school_id',school.id).order('date',{ascending:false})),
+   loadSource('contribution ledger',()=>client.from('contributions').select('id,teacher_id,amount,date,reference,school_id').eq('school_id',school.id).order('date',{ascending:false})),
    loadSource('payout ledger',()=>client.from('payouts').select('id,teacher_id,amount,date,reason,reference,school_id').eq('school_id',school.id).order('date',{ascending:false})),
    loadSource('transaction reversals',()=>client.from('transaction_reversals').select('transaction_type,transaction_id,reason,created_at').eq('school_id',school.id)),
    loadSource('teacher login accounts',()=>client.from('teacher_accounts').select('auth_user_id,teacher_id,school_id,must_change_password,active').eq('school_id',school.id).eq('active',true))
@@ -2174,8 +2174,8 @@ window.initSchoolWorkflows=async function(client,school,refresh){
   // currently selected section mounted after a contribution or payout is saved.
   const refreshWorkflow=async()=>{
     const [nextCon,nextPay,nextRev]=await Promise.all([
-      loadSource('contribution ledger refresh',()=>client.from('contributions').select('id,teacher_id,amount,date,reference').eq('school_id',ctx.id).order('date',{ascending:false})),
-      loadSource('payout ledger refresh',()=>client.from('payouts').select('id,teacher_id,amount,date,reason,reference').eq('school_id',ctx.id).order('date',{ascending:false})),
+      loadSource('contribution ledger refresh',()=>client.from('contributions').select('id,teacher_id,amount,date,reference,school_id').eq('school_id',ctx.id).order('date',{ascending:false})),
+      loadSource('payout ledger refresh',()=>client.from('payouts').select('id,teacher_id,amount,date,reason,reference,school_id').eq('school_id',ctx.id).order('date',{ascending:false})),
       loadSource('transaction reversals refresh',()=>client.from('transaction_reversals').select('transaction_type,transaction_id,reason,created_at').eq('school_id',ctx.id))
     ]);
     cr=nextCon;pr=nextPay;rr=nextRev;payoutDataRevision++;lastPayoutRenderKey='';
@@ -2974,17 +2974,83 @@ window.initSchoolWorkflows=async function(client,school,refresh){
    }catch(error){console.error('[Bulk contributions] Preview failed:',error);msg('wfBulkContributionMsg',error.message||'The file could not be processed.',true);}
  });
 
- $('wfContribution').onsubmit=async e=>{e.preventDefault();const teacher_id=$('wfConTeacher').value,amount=Number($('wfConAmount').value);if(!teacher_id||!Number.isFinite(amount)||amount<=0)return msg('wfConMsg','Choose a teacher and a positive amount.',true);const teacher=teachers.find(t=>String(t.id)===String(teacher_id));if(!teacher)return msg('wfConMsg','The selected teacher could not be verified. Refresh the register and try again.',true);const confirmation='Confirm contribution recording?\n\nGH₵ '+amount.toFixed(2)+' will be recorded as a contribution in the name of '+teacher.name+'.\n\nSelect OK to commit or Cancel to stop.';if(!await wfConfirm(confirmation))return msg('wfConMsg','Contribution not saved.');const row={teacher_id,amount,date:$('wfConDate').value,reference:$('wfConRef').value.trim()||null,school_id:ctx.id};msg('wfConMsg','Saving contribution for '+teacher.name+'…');const {error}=await client.from('contributions').insert(row);if(error)return msg('wfConMsg','Not saved. Check school permissions.',true);const auditOk=await audit(client,ctx,'Record contribution','GH₵ '+amount.toFixed(2)+' recorded in the name of '+teacher.name,teacher_id);$('wfContribution').reset();$('wfConDate').value=today();await refreshWorkflow();msg('wfConMsg',auditOk?'Contribution of GH₵ '+amount.toFixed(2)+' recorded in the name of '+teacher.name+'.':'Contribution saved, but the audit entry failed. Notify the platform administrator.',!auditOk);};
+ $('wfContribution').onsubmit=async e=>{
+  e.preventDefault();
+  const teacher_id=$('wfConTeacher').value,amount=Number($('wfConAmount').value),dateValue=$('wfConDate').value;
+  if(!teacher_id||!Number.isFinite(amount)||amount<=0)return msg('wfConMsg','Choose a teacher and enter a positive contribution amount.',true);
+  if(!dateValue)return msg('wfConMsg','Choose the contribution date before saving.',true);
+  const teacher=teachers.find(t=>String(t.id)===String(teacher_id)&&t.is_active!==false);
+  if(!teacher)return msg('wfConMsg','The selected active member could not be verified for this school. Refresh the register and try again.',true);
+  const confirmation='Confirm contribution recording?\\n\\nGH₵ '+amount.toFixed(2)+' will be recorded for '+teacher.name+' on '+dateValue+'.\\n\\nSelect OK to commit or Cancel to stop.';
+  if(!await wfConfirm(confirmation))return msg('wfConMsg','Contribution not saved.');
+  const row={teacher_id,amount,date:dateValue,reference:$('wfConRef').value.trim()||null,school_id:ctx.id};
+  msg('wfConMsg','Saving contribution for '+teacher.name+'…');
+  const {error}=await client.from('contributions').insert(row);
+  if(error)return msg('wfConMsg','Contribution was not saved. Check school permissions and try again.',true);
+  const auditOk=await audit(client,ctx,'Record contribution','GH₵ '+amount.toFixed(2)+' recorded in the name of '+teacher.name,teacher_id);
+  $('wfContribution').reset();$('wfConDate').value=today();await refreshWorkflow();
+  msg('wfConMsg',auditOk?'Contribution of GH₵ '+amount.toFixed(2)+' recorded in the name of '+teacher.name+'.':'Contribution saved, but the audit entry failed. Notify the platform administrator.',!auditOk);
+ };
  $('wfConRows').addEventListener('click',async e=>{
- const retry=e.target.closest('[data-wf-retry-ledgers]');
- if(retry){retry.disabled=true;const ok=await refreshWorkflow();if(!ok)wfNotice('The contribution or payout ledger is still unavailable. Check your connection and retry.');return;}
- const b=e.target.closest('[data-wf-reverse]');if(!b)return;const type=b.dataset.wfReverse,id=b.dataset.wfId;const rows=type==='contribution'?cons:pays;const tx=rows.find(x=>String(x.id)===String(id));if(!tx||reversed.has(type+':'+id))return;const reason=await requestReversalReason(type);if(!reason||!reason.trim())return; if(!await wfConfirm('Confirm reversal of GH₵ '+money(tx.amount)+'? The original transaction will remain visible and be excluded from active totals.'))return;const {data:{user}}=await client.auth.getUser();const {error}=await client.from('transaction_reversals').insert({school_id:ctx.id,transaction_type:type,transaction_id:id,teacher_id:tx.teacher_id,amount:tx.amount,transaction_date:tx.date,reason:reason.trim(),reversed_by:user?.email||'School administrator'});if(error){wfNotice(error.code==='23505'?'This transaction has already been reversed.':'Reversal was not saved. Check school permissions and reversal-table policies.');return;}const ok=await audit(client,ctx,'Reverse '+type,'Original transaction '+id+'; GH₵ '+Number(tx.amount).toFixed(2)+'; reason: '+reason.trim(),tx.teacher_id);await refreshWorkflow();if(!ok)wfNotice('Reversal saved, but the audit entry failed.');});
+  const retry=e.target.closest('[data-wf-retry-ledgers]');
+  if(retry){retry.disabled=true;const ok=await refreshWorkflow();if(!ok)wfNotice('The contribution or payout ledger is still unavailable. Check your connection and retry.');return;}
+  const button=e.target.closest('[data-wf-reverse]');if(!button)return;
+  const type=button.dataset.wfReverse,id=button.dataset.wfId;if(type!=='contribution')return;
+  const tx=cons.find(row=>String(row.id)===String(id)),amount=Number(tx?.amount);
+  if(!tx||reversed.has('contribution:'+id))return;
+  if(String(tx.school_id||'')!==String(ctx.id)||!String(tx.teacher_id||'').trim()||!Number.isFinite(amount)||amount<=0){
+   wfNotice('This contribution could not be verified as a valid transaction for the active school. Refresh the ledger before retrying.');return;
+  }
+  const reason=await requestReversalReason('contribution');if(!reason||!reason.trim())return;
+  if(!await wfConfirm('Confirm reversal of GH₵ '+amount.toFixed(2)+' for '+teacherLabel(tx.teacher_id)+'? The original transaction will remain visible and be excluded from active totals.'))return;
+  const {data:{user}}=await client.auth.getUser();
+  const {error}=await client.from('transaction_reversals').insert({school_id:ctx.id,transaction_type:'contribution',transaction_id:id,teacher_id:tx.teacher_id,amount,transaction_date:tx.date,reason:reason.trim(),reversed_by:user?.email||'School administrator'});
+  if(error){wfNotice(error.code==='23505'?'This transaction has already been reversed.':'Reversal was not saved. Check school permissions and reversal-table policies.');return;}
+  const ok=await audit(client,ctx,'Reverse contribution','Original transaction '+id+'; GH₵ '+amount.toFixed(2)+'; reason: '+reason.trim(),tx.teacher_id);
+  await refreshWorkflow();if(!ok)wfNotice('Reversal saved, but the audit entry failed.');
+ });
  $('wfPayout').addEventListener('click',e=>{const chip=e.target.closest('[data-wf-payout-reason],[data-wf-payout-custom]');if(!chip)return;const reasonInput=$('wfPayReason');if(!reasonInput)return;if(chip.hasAttribute('data-wf-payout-custom')){reasonInput.value='';reasonInput.placeholder='Enter your custom welfare payout reason';reasonInput.focus();return;}reasonInput.value=chip.getAttribute('data-wf-payout-reason')||'';reasonInput.placeholder='Choose a suggestion or enter a custom reason';reasonInput.dispatchEvent(new Event('input',{bubbles:true}));});
  $('wfPayRows').addEventListener('click',async e=>{
- const retry=e.target.closest('[data-wf-retry-ledgers]');
- if(retry){retry.disabled=true;const ok=await refreshWorkflow();if(!ok)wfNotice('The contribution or payout ledger is still unavailable. Check your connection and retry.');return;}
- const b=e.target.closest('[data-wf-reverse]');if(!b)return;const type=b.dataset.wfReverse,id=b.dataset.wfId;const rows=type==='contribution'?cons:pays;const tx=rows.find(x=>String(x.id)===String(id));if(!tx||reversed.has(type+':'+id))return;const reason=await requestReversalReason(type);if(!reason||!reason.trim())return;if(!await wfConfirm('Confirm reversal of GH₵ '+money(tx.amount)+'? The original transaction will remain visible and be excluded from active totals.'))return;const {data:{user}}=await client.auth.getUser();const {error}=await client.from('transaction_reversals').insert({school_id:ctx.id,transaction_type:type,transaction_id:id,teacher_id:tx.teacher_id,amount:tx.amount,transaction_date:tx.date,reason:reason.trim(),reversed_by:user?.email||'School administrator'});if(error){wfNotice(error.code==='23505'?'This transaction has already been reversed.':'Reversal was not saved. Check school permissions and reversal-table policies.');return;}const ok=await audit(client,ctx,'Reverse '+type,'Original transaction '+id+'; GH₵ '+Number(tx.amount).toFixed(2)+'; reason: '+reason.trim(),tx.teacher_id);await refreshWorkflow();if(!ok)wfNotice('Reversal saved, but the audit entry failed.');});
- $('wfPayout').onsubmit=async e=>{e.preventDefault();const teacher_id=$('wfPayTeacher').value,amount=Number($('wfPayAmount').value);if(!teacher_id||!Number.isFinite(amount)||amount<=0)return msg('wfPayMsg','Choose a teacher and enter a positive amount.',true);const activeContributions=cons.filter(x=>!reversed.has('contribution:'+String(x.id))).reduce((sum,x)=>sum+Number(x.amount||0),0);const activePayouts=pays.filter(x=>!reversed.has('payout:'+String(x.id))).reduce((sum,x)=>sum+Number(x.amount||0),0);const available=Math.round((activeContributions-activePayouts)*100)/100;if(amount>available+0.001)return msg('wfPayMsg','Payout exceeds the available school fund balance of GH₵ '+money(Math.max(0,available))+'. Reverse or reconcile records before proceeding.',true);const confirmation=await wfConfirm('Confirm welfare payout of GH₵ '+amount.toFixed(2)+'? Available balance after payout: GH₵ '+money(available-amount)+'.',{responseMode:'optional',placeholder:'Optional note for the audit trail…'});if(!confirmation||confirmation.confirmed===false)return;const adminNote=confirmation.response||'No additional note supplied; action confirmed by school administrator.';const row={teacher_id,amount,date:$('wfPayDate').value,reason:$('wfPayReason').value.trim(),reference:$('wfPayRef').value.trim()||null,school_id:ctx.id};msg('wfPayMsg','Saving…');const {error}=await client.rpc('record_school_welfare_payout',{p_school_id:ctx.id,p_teacher_id:teacher_id,p_amount:amount,p_date:row.date,p_reason:row.reason,p_reference:row.reference});if(error){console.warn('Secure payout RPC failed',error.code,error.message);return msg('wfPayMsg',error.code==='23514'?'Payout was not saved: the available school fund balance may be insufficient, or the amount/reason/date is invalid. Refresh the ledger and check the details.':'Payout was not saved. The secure database check failed; no payout was recorded. Check administrator access and try again.',true);}const auditOk=await audit(client,ctx,'Record payout','GH₵ '+amount.toFixed(2)+' — '+row.reason+'; admin note: '+adminNote,teacher_id);$('wfPayout').reset();$('wfPayDate').value=today();await refreshWorkflow();msg('wfPayMsg',auditOk?'Payout recorded.':'Payout saved, but the audit entry failed. Notify the platform administrator.',!auditOk);};
+  const retry=e.target.closest('[data-wf-retry-ledgers]');
+  if(retry){retry.disabled=true;const ok=await refreshWorkflow();if(!ok)wfNotice('The contribution or payout ledger is still unavailable. Check your connection and retry.');return;}
+  const button=e.target.closest('[data-wf-reverse]');if(!button)return;
+  const type=button.dataset.wfReverse,id=button.dataset.wfId;if(type!=='payout')return;
+  const tx=pays.find(row=>String(row.id)===String(id)),amount=Number(tx?.amount);
+  if(!tx||reversed.has('payout:'+id))return;
+  if(String(tx.school_id||'')!==String(ctx.id)||!String(tx.teacher_id||'').trim()||!Number.isFinite(amount)||amount<=0){
+   wfNotice('This payout could not be verified as a valid transaction for the active school. Refresh the ledger before retrying.');return;
+  }
+  const reason=await requestReversalReason('payout');if(!reason||!reason.trim())return;
+  if(!await wfConfirm('Confirm reversal of GH₵ '+amount.toFixed(2)+' for '+teacherLabel(tx.teacher_id)+'? The original transaction will remain visible and be excluded from active totals.'))return;
+  const {data:{user}}=await client.auth.getUser();
+  const {error}=await client.from('transaction_reversals').insert({school_id:ctx.id,transaction_type:'payout',transaction_id:id,teacher_id:tx.teacher_id,amount,transaction_date:tx.date,reason:reason.trim(),reversed_by:user?.email||'School administrator'});
+  if(error){wfNotice(error.code==='23505'?'This transaction has already been reversed.':'Reversal was not saved. Check school permissions and reversal-table policies.');return;}
+  const ok=await audit(client,ctx,'Reverse payout','Original transaction '+id+'; GH₵ '+amount.toFixed(2)+'; reason: '+reason.trim(),tx.teacher_id);
+  await refreshWorkflow();if(!ok)wfNotice('Reversal saved, but the audit entry failed.');
+ });
+ $('wfPayout').onsubmit=async e=>{
+  e.preventDefault();
+  const teacher_id=$('wfPayTeacher').value,amount=Number($('wfPayAmount').value),dateValue=$('wfPayDate').value,reason=$('wfPayReason').value.trim();
+  if(!teacher_id||!Number.isFinite(amount)||amount<=0)return msg('wfPayMsg','Choose a teacher and enter a positive payout amount.',true);
+  if(!dateValue)return msg('wfPayMsg','Choose the payout date before saving.',true);
+  if(!reason)return msg('wfPayMsg','Enter a clear reason for this welfare payout.',true);
+  const beneficiary=teachers.find(t=>String(t.id)===String(teacher_id)&&t.is_active!==false);
+  if(!beneficiary)return msg('wfPayMsg','The selected active beneficiary could not be verified for this school. Refresh the register and try again.',true);
+  const activeContributions=cons.filter(isActiveContributionRecord).reduce((sum,row)=>sum+Number(row.amount),0);
+  const activePayouts=pays.filter(isActivePayoutRecord).reduce((sum,row)=>sum+Number(row.amount),0);
+  const available=Math.round((activeContributions-activePayouts)*100)/100;
+  if(!Number.isFinite(available)||amount>available+0.001)return msg('wfPayMsg','Payout exceeds the verified available school fund balance of GH₵ '+money(Math.max(0,Number.isFinite(available)?available:0))+'. Refresh or reconcile the ledger before proceeding.',true);
+  const confirmation=await wfConfirm('Confirm welfare payout of GH₵ '+amount.toFixed(2)+' for '+beneficiary.name+'?\\nReason: '+reason+'\\nAvailable school balance after payout: GH₵ '+money(available-amount)+'.',{responseMode:'optional',placeholder:'Optional note for the audit trail…'});
+  if(!confirmation||confirmation.confirmed===false)return msg('wfPayMsg','Payout not saved.');
+  const adminNote=confirmation.response||'No additional note supplied; action confirmed by school administrator.';
+  const row={teacher_id,amount,date:dateValue,reason,reference:$('wfPayRef').value.trim()||null,school_id:ctx.id};
+  msg('wfPayMsg','Saving welfare payout for '+beneficiary.name+'…');
+  const {error}=await client.rpc('record_school_welfare_payout',{p_school_id:ctx.id,p_teacher_id:teacher_id,p_amount:amount,p_date:row.date,p_reason:row.reason,p_reference:row.reference});
+  if(error){console.warn('Secure payout RPC failed',error.code,error.message);return msg('wfPayMsg',error.code==='23514'?'Payout was not saved: the available school fund balance may be insufficient, or the amount/reason/date is invalid. Refresh the ledger and check the details.':'Payout was not saved. The secure database check failed; no payout was recorded. Check administrator access and try again.',true);}
+  const auditOk=await audit(client,ctx,'Record payout','GH₵ '+amount.toFixed(2)+' — '+reason+'; admin note: '+adminNote,teacher_id);
+  $('wfPayout').reset();$('wfPayDate').value=today();await refreshWorkflow();
+  msg('wfPayMsg',auditOk?'Payout of GH₵ '+amount.toFixed(2)+' recorded for '+beneficiary.name+'.':'Payout saved, but the audit entry failed. Notify the platform administrator.',!auditOk);
+ };
    if(workflowSchoolKey){window.__welfareWorkflowReadySchoolId=workflowSchoolKey;window.__welfareWorkflowReadyUserId=workflowUserId;}
    // Signal that authenticated tenant destinations and renderers are mounted.
    window.__welfareSyncSidebarNavigation?.();
