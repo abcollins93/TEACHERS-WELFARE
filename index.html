@@ -2800,6 +2800,10 @@ document.addEventListener('DOMContentLoaded', () => {
         window.setTimeout(async () => {
             try {
                 await loadCloudData();
+                if (!selectedTeacherId) {
+                    const availableTeachers = getAllTeachers();
+                    selectedTeacherId = loggedInTeacherId || availableTeachers[0]?.id || null;
+                }
                 await renderAllResponsive();
                 updateAdminInterface();
             } catch (error) {
