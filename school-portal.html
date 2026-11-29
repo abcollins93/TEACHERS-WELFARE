@@ -3257,7 +3257,11 @@ async function renderTeacherDashboard(profile,school){
   if(bar){bar.setAttribute('aria-valuenow',String(Math.min(100,Math.max(0,percent))));bar.setAttribute('aria-valuetext',percent+' percent of expected contributions');}
   if($('teacherProgressPercent'))$('teacherProgressPercent').textContent=percent+'%';
   if($('teacherProgressFraction'))$('teacherProgressFraction').textContent=cash(yearPaid)+' / '+cash(expected)+' Expected';
-  if($('teacherProgressPeriod'))$('teacherProgressPeriod').textContent='January – '+now.toLocaleDateString('en-GH',{month:'long'})+' '+currentYear;
+  if($('teacherProgressPeriod')){
+   const periodEnd=now.toLocaleDateString('en-GH',{month:'long'});
+   const periodStart=new Date(currentYear,Math.max(0,firstDueMonth-1),1).toLocaleDateString('en-GH',{month:'long'});
+   $('teacherProgressPeriod').textContent=elapsedMonths>0?periodStart+' – '+periodEnd+' '+currentYear:'No dues months elapsed yet'+(firstDueMonth<=12?' · Starts '+periodStart+' '+currentYear:'');
+  }
   if($('teacherProgressPaidMonths'))$('teacherProgressPaidMonths').textContent=cash(yearPaid)+' contributed this year';
   if($('teacherProgressTarget'))$('teacherProgressTarget').textContent=cash(safeMonthlyDues)+' monthly dues';
   const reminder=$('teacherProgressReminder');
