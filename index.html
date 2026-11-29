@@ -527,8 +527,22 @@ try {
 /* Tenant gateway router: tenant URLs must use the school-scoped portal, never the legacy unscoped data UI. */
 (function () {
     const params = new URLSearchParams(window.location.search);
-    const requestedCode = (params.get('school') || '').trim().toUpperCase();
-    if (!requestedCode) return;
+    const requestedCode = (params.get('school') || params.get('c') || '').trim().toUpperCase();
+    if (!requestedCode) {
+        if (params.get('master') === '1') {
+            document.documentElement.classList.add('platform-master-only');
+            const guardStyle = document.createElement('style');
+            guardStyle.textContent = 'html.platform-master-only body > :not(#masterAdminModal){display:none!important}html.platform-master-only #masterAdminModal{display:block!important;position:fixed!important;inset:0!important;z-index:2147483647!important}';
+            document.head.appendChild(guardStyle);
+            return;
+        }
+        // The old root page is a single-school legacy app with unscoped data queries.
+        // Route ordinary visitors through the verified tenant gateway instead.
+        const tenantGateway = new URL('g.html', window.location.href);
+        tenantGateway.searchParams.set('c', 'NTONSO-A-01');
+        window.location.replace(tenantGateway.href);
+        return;
+    }
     if (!/^[A-Z0-9-]{3,32}$/.test(requestedCode)) {
         document.documentElement.innerHTML = '<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Invalid School Gateway</title></head><body style="font:16px system-ui;padding:32px;color:#182235"><h1>Invalid school gateway link</h1><p>Please use the school link provided by your platform administrator.</p><style id="unified-admin-dashboard-card-design">
 /* Consistent admin dashboard statistic cards */
@@ -2541,6 +2555,9 @@ const PROFILE_SCHOOL_DEFAULTS = Object.freeze({
 
 // Cloud Data Loader replacing local storage persistence with Supabase
 async function loadCloudData() {
+    // The root page is retained only as the platform-admin entry point.
+    // Never load the legacy, unscoped school records on that route.
+    if (document.documentElement.classList.contains('platform-master-only')) return;
     if (!supabaseClient) {
         console.warn("Supabase client not active. Falling back to default states.");
         return;
@@ -2756,6 +2773,7 @@ function saveSessionState() {
 }
 
 async function restoreSessionState() {
+    if (document.documentElement.classList.contains('platform-master-only')) return;
     await loadCloudData();
     try {
         const saved = localStorage.getItem(SESSION_KEY);
@@ -5363,6 +5381,12 @@ function openMasterAdmin() {
   setTimeout(() => document.getElementById('masterEmail')?.focus(), 120);
 }
 function closeMasterAdmin() {
+  if (document.documentElement.classList.contains('platform-master-only')) {
+    const gateway = new URL('g.html', window.location.href);
+    gateway.searchParams.set('c', 'NTONSO-A-01');
+    window.location.replace(gateway.href);
+    return;
+  }
   document.getElementById('masterAdminModal')?.classList.add('hidden');
 }
 async function masterAdminLogin(event) {
@@ -5433,7 +5457,7 @@ async function masterLoadSchools() {
     rows.innerHTML = schools.map(s => `<tr class="border-t border-slate-100 dark:border-slate-800">
       <td class="p-3 font-bold">${masterEscape(s.name)}</td><td class="p-3 font-mono">${masterEscape(s.school_code)}</td>
       <td class="p-3">${masterEscape(s.admin_email || '—')}</td><td class="p-3"><span class="px-2 py-1 rounded-lg text-xs font-bold ${s.status==='active'?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700'}">${masterEscape(s.status)}</span></td>
-       <td class="p-3"><div class="flex flex-wrap gap-2">${s.status!=='active' ? '<span class="inline-flex whitespace-nowrap rounded-lg bg-slate-200 text-slate-600 px-3 py-2 text-xs font-bold cursor-not-allowed" aria-disabled="true">Portal suspended</span>' : (String(s.school_code || '').trim().toUpperCase() === 'NTONSO-A-01' ? '<a href="' + window.location.origin + window.location.pathname + '" class="inline-flex whitespace-nowrap rounded-lg bg-sdaNavy-900 text-white px-3 py-2 text-xs font-bold hover:opacity-90" target="_blank" rel="noopener">Open School</a>' : '<a href="g.html?c=' + encodeURIComponent(String(s.school_code || '').trim().toUpperCase()) + '" class="inline-flex whitespace-nowrap rounded-lg bg-sdaNavy-900 text-white px-3 py-2 text-xs font-bold hover:opacity-90" target="_blank" rel="noopener">Open Gateway</a>')}<button type="button" onclick="masterCopyGateway('${masterEscape(String(s.school_code || '').trim().toUpperCase())}',this)" class="inline-flex whitespace-nowrap rounded-lg bg-amber-500 text-slate-950 px-3 py-2 text-xs font-bold hover:bg-amber-400">Copy Gateway Link</button></div></td>
+       <td class="p-3"><div class="flex flex-wrap gap-2">${s.status!=='active' ? '<span class="inline-flex whitespace-nowrap rounded-lg bg-slate-200 text-slate-600 px-3 py-2 text-xs font-bold cursor-not-allowed" aria-disabled="true">Portal suspended</span>' : '<a href="g.html?c=' + encodeURIComponent(String(s.school_code || '').trim().toUpperCase()) + '" class="inline-flex whitespace-nowrap rounded-lg bg-sdaNavy-900 text-white px-3 py-2 text-xs font-bold hover:opacity-90" target="_blank" rel="noopener">Open Gateway</a>'}<button type="button" onclick="masterCopyGateway('${masterEscape(String(s.school_code || '').trim().toUpperCase())}',this)" class="inline-flex whitespace-nowrap rounded-lg bg-amber-500 text-slate-950 px-3 py-2 text-xs font-bold hover:bg-amber-400">Copy Gateway Link</button></div></td>
       <td class="p-3"><button onclick="masterToggleSchool('${masterEscape(String(s.id))}','${s.status==='active'?'suspended':'active'}')" class="rounded-lg px-3 py-2 text-xs font-bold ${s.status==='active'?'bg-rose-100 text-rose-700':'bg-emerald-100 text-emerald-700'}">${s.status==='active'?'Suspend':'Activate'}</button></td></tr>`).join('');
   } catch (err) {
     if (rows) rows.innerHTML = '<tr><td colspan="6" class="p-5 text-rose-600">Could not load directory. Check the platform tables and RLS policies.</td></tr>';
