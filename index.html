@@ -5428,6 +5428,7 @@ async function masterLoadSchools() {
     if (suspendedCount) suspendedCount.textContent = schools.filter(x => x.status === 'suspended').length;
     let teacherCountBySchoolId = new Map();
     let teacherCountsAvailable = true;
+    let teacherCountsIncomplete = false;
     try {
       // teachers.school_id references schools.id; map each directory school by
       // its unique code rather than assuming platform_schools.id is the same UUID.
@@ -5446,9 +5447,10 @@ async function masterLoadSchools() {
           .select('id', { count: 'exact', head: true })
           .eq('school_id', schoolId);
         if (countError) throw countError;
-        return [String(school.id), Number.isFinite(Number(count)) ? Number(count) : 0];
+        return [String(school.id), count === null || count === undefined ? null : (Number.isFinite(Number(count)) ? Number(count) : null)];
       }));
       teacherCountBySchoolId = new Map(countResults);
+      teacherCountsIncomplete = countResults.some(([, count]) => count === null);
     } catch (countError) {
       teacherCountsAvailable = false;
       console.warn('Master school directory teacher counts unavailable:', countError?.message || countError);
@@ -5464,6 +5466,7 @@ async function masterLoadSchools() {
       <td class="p-3"><div class="flex flex-wrap gap-2">${s.status!=='active' ? '<span class="inline-flex whitespace-nowrap rounded-lg bg-slate-200 text-slate-600 px-3 py-2 text-xs font-bold cursor-not-allowed" aria-disabled="true">Portal suspended</span>' : (String(s.school_code || '').trim().toUpperCase() === 'NTONSO-A-01' ? '<a href="' + window.location.origin + window.location.pathname + '" class="inline-flex whitespace-nowrap rounded-lg bg-sdaNavy-900 text-white px-3 py-2 text-xs font-bold hover:opacity-90" target="_blank" rel="noopener">Open School</a>' : '<a href="g.html?c=' + encodeURIComponent(String(s.school_code || '').trim().toUpperCase()) + '" class="inline-flex whitespace-nowrap rounded-lg bg-sdaNavy-900 text-white px-3 py-2 text-xs font-bold hover:opacity-90" target="_blank" rel="noopener">Open Gateway</a>')}<button type="button" onclick="masterCopyGateway('${masterEscape(String(s.school_code || '').trim().toUpperCase())}',this)" class="inline-flex whitespace-nowrap rounded-lg bg-amber-500 text-slate-950 px-3 py-2 text-xs font-bold hover:bg-amber-400">Copy Gateway Link</button></div></td>
       <td class="p-3"><button onclick="masterToggleSchool('${masterEscape(String(s.id))}','${s.status==='active'?'suspended':'active'}')" class="rounded-lg px-3 py-2 text-xs font-bold ${s.status==='active'?'bg-rose-100 text-rose-700':'bg-emerald-100 text-emerald-700'}">${s.status==='active'?'Suspend':'Activate'}</button></td></tr>`).join('');
     if (!teacherCountsAvailable) masterNotice('School directory loaded, but teacher counts are unavailable. Check Master Super Admin read access to the schools and teachers tables, then select Refresh.', true);
+    else if (teacherCountsIncomplete) masterNotice('Some teacher counts could not be matched to a verified school record and are shown as —. Check the school-code mapping.', true);
     else masterNotice('School directory and registered teacher counts refreshed.');
   } catch (err) {
     rows.innerHTML = '<tr><td colspan="7" class="p-5 text-rose-600">Could not load directory. Check the platform tables and RLS policies.</td></tr>';
