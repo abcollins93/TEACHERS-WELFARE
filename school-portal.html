@@ -8359,5 +8359,47 @@ body:not(.sidebar-open){overflow-y:visible!important}
 @media(prefers-reduced-motion:reduce){#wfTeacherPanel .member-profile-print-header{transition:none!important}}
 </style>
 
+<style id="digital-membership-card-navy-gold-fallback-and-clean-export-2026-11-29">
+/* Use the same premium fallback portrait on the live card and its rasterized clone. */
+.teacher-id-photo,
+.teacher-id-export-card .teacher-id-photo{
+  background:#10233F!important;
+  border:2px solid #D6A637!important;
+  color:#F1D48B!important;
+  box-shadow:0 0 0 1px rgba(241,212,139,.28),0 7px 18px rgba(0,0,0,.3),inset 0 1px 0 rgba(241,212,139,.22)!important;
+}
+.teacher-id-photo span,
+.teacher-id-export-card .teacher-id-photo span{
+  position:relative!important;
+  z-index:1!important;
+  color:#F1D48B!important;
+  font-weight:950!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.55)!important;
+}
+/* Export is a clean, opaque deep-navy face: remove decorative translucent face
+   overlays that can rasterize as a pale wash on some mobile browsers. */
+.teacher-id-export-card.teacher-id-front,
+.teacher-id-export-card{
+  background:#10233F!important;
+  background-color:#10233F!important;
+  background-image:none!important;
+  opacity:1!important;
+  filter:none!important;
+  mix-blend-mode:normal!important;
+}
+.teacher-id-export-card.teacher-id-front:before,
+.teacher-id-export-card.teacher-id-front:after,
+.teacher-id-export-card:before,
+.teacher-id-export-card:after{
+  content:none!important;
+  display:none!important;
+  opacity:0!important;
+  background:none!important;
+  box-shadow:none!important;
+  filter:none!important;
+  mix-blend-mode:normal!important;
+}
+</style>
+
 </body>
 </html>
