@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_VERSION='twf-pwa-shell-v68-teacher-profile-spacing';
+const CACHE_VERSION='twf-pwa-shell-v69-bulk-teacher-accent-top';
 const STATEMENT_CACHE='twf-cached-statements-v1';
 const NETWORK_TIMEOUT_MS=8000;
 const STATIC_TIMEOUT_MS=6500;
@@ -33,7 +33,7 @@ const SHELL_ASSETS=[
  './offline.html',
  './manifest.json',
  './pwa.js',
- './school-portal-workflows.js?v=20261128-teacher-profile-page-one-v30',
+ './school-portal-workflows.js?v=20261129-bulk-teacher-accent-v32',
  './icons/welfare-portal.svg'
 ];
 const CDN_ASSETS=[
