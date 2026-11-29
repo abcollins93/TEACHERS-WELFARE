@@ -3266,11 +3266,15 @@ async function renderTeacherDashboard(profile,school){
   if($('teacherProgressTarget'))$('teacherProgressTarget').textContent=cash(safeMonthlyDues)+' monthly dues';
   const reminder=$('teacherProgressReminder');
   if(reminder){
-   const monthKeyNow=currentYear+'-'+String(now.getMonth()+1).padStart(2,'0');
-   const currentMonthPaid=activeTeacherContributionRows.reduce((sum,row)=>String(row.payment_date||row.contribution_date||row.date||'').slice(0,7)===monthKeyNow?sum+Math.max(0,Number(row.amount)||0):sum,0);
-   const outstanding=Math.max(0,safeMonthlyDues-currentMonthPaid);
+   const monthKeyNow=currentYear+'-'+String(currentMonth).padStart(2,'0');
+   const currentMonthPaid=activeTeacherContributionRows.reduce((sum,row)=>{
+    const raw=String(row.contribution_date||row.payment_date||row.date||row.created_at||'').trim(),amount=Number(row.amount);
+    return raw.slice(0,7)===monthKeyNow&&Number.isFinite(amount)&&amount>0?sum+amount:sum;
+   },0);
+   const monthDue=elapsedMonths>0&&currentMonth>=firstDueMonth;
+   const outstanding=monthDue?Math.max(0,safeMonthlyDues-currentMonthPaid):0;
    reminder.classList.toggle('is-paid',outstanding<=0);
-   reminder.textContent=outstanding>0?'Monthly dues reminder: '+cash(outstanding)+' remains for '+now.toLocaleDateString('en-GH',{month:'long'})+'. Please submit your contribution.':'Your current-month standard dues are up to date. Thank you for supporting your school welfare fund.';
+   reminder.textContent=!monthDue?'No monthly dues are due yet under your registration date.':outstanding>0?'Monthly dues reminder: '+cash(outstanding)+' remains for '+now.toLocaleDateString('en-GH',{month:'long'})+'. Please submit your contribution.':'Your current-month standard dues are up to date. Thank you for supporting your school welfare fund.';
   }
   card.hidden=false;
  };
