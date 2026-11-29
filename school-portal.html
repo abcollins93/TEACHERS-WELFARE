@@ -3965,12 +3965,16 @@ async function showDashboardInternal(){
  const teachers=teachersRes.data||[], contributions=contribRes.data||[], payouts=payoutsRes.data||[], reversals=reversalsRes.data||[];
  [teachersRes,contribRes,payoutsRes,reversalsRes].filter(result=>result.error).forEach(result=>console.warn('[School Welfare] Partial tenant dashboard hydration:',result.error?.message||result.error));
  const reversedContributions=new Set(reversals.filter(r=>r.transaction_type==='contribution').map(r=>String(r.transaction_id)));
- const resolvedMonthlyDues=window.resolveSchoolMonthlyDues?.(school,duesSettingsRes?.data,contributions.filter(row=>!reversedContributions.has(String(row.id))));
- if(resolvedMonthlyDues)window.updateSchoolMonthlyDuesMetric?.(resolvedMonthlyDues);
  const reversedPayouts=new Set(reversals.filter(r=>r.transaction_type==='payout').map(r=>String(r.transaction_id)));
- const c=contributions.filter(r=>!reversedContributions.has(String(r.id))).reduce((sum,r)=>sum+Number(r.amount||0),0);
-  const now=new Date();const monthKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');const monthContributions=contributions.filter(r=>!reversedContributions.has(String(r.id))&&String(r.date||'').slice(0,7)===monthKey).reduce((sum,r)=>sum+Number(r.amount||0),0);
- const p=payouts.filter(r=>!reversedPayouts.has(String(r.id))).reduce((sum,r)=>sum+Number(r.amount||0),0);
+ const validPositiveAmount=row=>Number.isFinite(Number(row?.amount))&&Number(row.amount)>0;
+ const inactiveFinancialStatus=row=>[row?.status,row?.transaction_status,row?.reversal_status].some(value=>['reversed','inactive','deleted','cancelled','canceled','void','archived'].includes(String(value||'').trim().toLowerCase()));
+ const activeDashboardContributions=contributions.filter(row=>validPositiveAmount(row)&&!reversedContributions.has(String(row.id))&&!inactiveFinancialStatus(row)&&row.is_reversed!==true&&!row.reversed_at&&!row.reversedAt);
+ const activeDashboardPayouts=payouts.filter(row=>validPositiveAmount(row)&&!reversedPayouts.has(String(row.id))&&row.is_reversed!==true&&!row.reversed_at&&!row.reversedAt);
+ const resolvedMonthlyDues=window.resolveSchoolMonthlyDues?.(school,duesSettingsRes?.data,activeDashboardContributions);
+ if(resolvedMonthlyDues)window.updateSchoolMonthlyDuesMetric?.(resolvedMonthlyDues);
+ const c=activeDashboardContributions.reduce((sum,row)=>sum+Number(row.amount),0);
+ const now=new Date();const monthKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');const monthContributions=activeDashboardContributions.filter(row=>String(row.date||'').slice(0,7)===monthKey).reduce((sum,row)=>sum+Number(row.amount),0);
+ const p=activeDashboardPayouts.reduce((sum,row)=>sum+Number(row.amount),0);
  $('teacherCount').textContent=teachersRes.error?'Unavailable':String(teachers.length);if($('monthlyContributionTotal'))$('monthlyContributionTotal').textContent=contribRes.error?'Unavailable':'GH₵ '+money(monthContributions);$('contributionTotal').textContent=contribRes.error?'Unavailable':'GH₵ '+money(c);$('payoutTotal').textContent=payoutsRes.error?'Unavailable':'GH₵ '+money(p);$('netTotal').textContent=(contribRes.error||payoutsRes.error||reversalsRes.error)?'Unavailable':'GH₵ '+money(c-p);$('lastActivity').textContent='Loading…';
  // The Teachers & Members workflow owns roster rendering and teacher-login
  // provisioning. The retired #teacherRows element is intentionally not used.
