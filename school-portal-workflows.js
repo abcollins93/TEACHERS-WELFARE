@@ -2,8 +2,10 @@
 (function(){
 'use strict';
 window.__welfareWorkflowBundleState='loading';
-window.__welfareWorkflowBundleVersion='20261128-multischool-performance-v26';
+window.__welfareWorkflowBundleVersion='20261129-startup-responsive-v27';
 const $=id=>document.getElementById(id);
+// Yield between large tenant hydration phases so touch, scroll and taps are serviced promptly.
+const yieldToBrowser=()=>new Promise(resolve=>window.setTimeout(resolve,0));
 const ensurePrimaryFundBalanceCard=()=>{
  const value=$('netTotal'),card=value?.closest('.metric');
  if(!card)return;
@@ -1017,6 +1019,7 @@ window.initSchoolWorkflows=async function(client,school,refresh){
  // Yield for two browser paints, then continue without waiting for an
  // idle callback that can be postponed indefinitely on busy mobile devices.
  await new Promise(resolve=>window.requestAnimationFrame(()=>window.requestAnimationFrame(resolve)));
+ await yieldToBrowser();
  if(!isCurrentWorkflowRun())return false;
  // Rebuild workflow markup on refresh so handlers always use the latest school-scoped data.
  const existingWorkflows=$('workflows');const retainedRoster=$('schoolTeachers');const overview=$('schoolOverview');if(existingWorkflows&&retainedRoster&&existingWorkflows.contains(retainedRoster)&&overview?.parentElement)overview.parentElement.insertBefore(retainedRoster,overview.nextElementSibling);retainedRoster?.querySelector('#wfTeacherRegisterPanel')?.remove();if(existingWorkflows)existingWorkflows.remove();
@@ -1250,6 +1253,7 @@ window.initSchoolWorkflows=async function(client,school,refresh){
         all.push(...batch);
         if(batch.length<pageSize)break;
         from+=pageSize;
+        await yieldToBrowser();
       }
       return {data:all,error:null};
     }catch(error){console.warn('[School Welfare] '+label+' request failed:',error?.message||error);return {data:[],error};}
@@ -1267,6 +1271,7 @@ window.initSchoolWorkflows=async function(client,school,refresh){
    loadSource('transaction reversals',()=>client.from('transaction_reversals').select('transaction_type,transaction_id,reason,created_at').eq('school_id',school.id)),
    loadSource('teacher login accounts',()=>client.from('teacher_accounts').select('auth_user_id,teacher_id,school_id,must_change_password,active').eq('school_id',school.id).eq('active',true))
  ]);
+ await yieldToBrowser();
  if(!isCurrentWorkflowRun()||String(window.__welfareCurrentSchool?.id||'')!==workflowSchoolKey)return false;
  if(tr.error)tr=await teacherQuery('id,name,phone,rank,class_name,is_active,passport,created_at');
  if(tr.error)tr=await teacherQuery('id,name,phone,rank,class_name,is_active,passport');
@@ -1306,6 +1311,8 @@ window.initSchoolWorkflows=async function(client,school,refresh){
   return !reversed.has('payout:'+item.id)&&!['reversed','inactive','deleted','cancelled','canceled','void','archived'].includes(status)&&!reversedFlag&&!item.reversed_at&&!item.reversedAt;
  };
  let activeCons=cons.filter(isActiveContributionRecord), activePays=pays.filter(isActivePayoutRecord);
+ await yieldToBrowser();
+ if(!isCurrentWorkflowRun())return false;
  window.__welfareSetRoleMarker?.('admin');window.__welfareRenderFinancialCharts?.({contributions:activeCons,payouts:activePays,scope:'School ledger',schoolId:workflowSchoolKey,schoolCode:workflowSchoolCode},'admin');
  // Expand year options using only the active tenant's loaded ledgers.
  window.populateReportYearSelectors([...activeCons,...activePays]);
