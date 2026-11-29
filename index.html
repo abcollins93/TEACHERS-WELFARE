@@ -5344,7 +5344,7 @@ setTimeout(() => {
       <div class="glass-card rounded-2xl overflow-hidden">
         <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between"><h4 class="font-extrabold">School Directory</h4><button onclick="masterLoadSchools()" class="rounded-xl bg-slate-100 dark:bg-slate-800 px-4 py-2 text-xs font-bold"><i class="fa-solid fa-rotate mr-1"></i>Refresh</button></div>
         <div id="masterSchoolNotice" class="hidden m-4 p-3 rounded-xl text-sm"></div>
-        <div class="overflow-x-auto"><table class="w-full text-sm"><thead class="bg-slate-100 dark:bg-slate-800 text-left"><tr><th class="p-3">School</th><th class="p-3">Code</th><th class="p-3">Admin email</th><th class="p-3">Status</th><th class="p-3">Portal</th><th class="p-3">Action</th></tr></thead><tbody id="masterSchoolRows"><tr><td colspan="6" class="p-5 text-slate-500">Authenticate to load schools.</td></tr></tbody></table></div>
+        <div class="overflow-x-auto"><table class="w-full text-sm"><thead class="bg-slate-100 dark:bg-slate-800 text-left"><tr><th class="p-3">School</th><th class="p-3">Code</th><th class="p-3">Admin email</th><th class="p-3">Status</th><th class="p-3 text-center">Teachers</th><th class="p-3">Portal</th><th class="p-3">Action</th></tr></thead><tbody id="masterSchoolRows"><tr><td colspan="7" class="p-5 text-slate-500">Authenticate to load schools.</td></tr></tbody></table></div>
       </div>
       <p class="text-[11px] text-slate-500 mt-5 leading-relaxed"><i class="fa-solid fa-circle-info mr-1"></i>Security note: this hidden entry point is for convenience only. Authorization must be enforced by Supabase RLS/database policies. Never place a service-role key in this HTML file.</p>
     </div>
@@ -5414,7 +5414,7 @@ async function masterLoadSchools() {
     masterNotice('School directory table is unavailable on this page. Refresh the page and try again.', true);
     return;
   }
-  rows.innerHTML = '<tr><td colspan="6" class="p-5">Loading school directory…</td></tr>';
+  rows.innerHTML = '<tr><td colspan="7" class="p-5">Loading school directory…</td></tr>';
   try {
     await masterVerifySession();
     const { data, error } = await supabaseClient.from('platform_schools').select('id, name, school_code, admin_email, status, created_at').order('created_at', { ascending: false });
@@ -5426,17 +5426,48 @@ async function masterLoadSchools() {
     if (totalCount) totalCount.textContent = schools.length;
     if (activeCount) activeCount.textContent = schools.filter(x => x.status === 'active').length;
     if (suspendedCount) suspendedCount.textContent = schools.filter(x => x.status === 'suspended').length;
+    let teacherCountBySchoolId = new Map();
+    let teacherCountsAvailable = true;
+    try {
+      // teachers.school_id references schools.id; map each directory school by
+      // its unique code rather than assuming platform_schools.id is the same UUID.
+      const [{ data: schoolRows, error: schoolLookupError }, { data: teacherRows, error: teacherLookupError }] = await Promise.all([
+        supabaseClient.from('schools').select('id, school_code'),
+        supabaseClient.from('teachers').select('school_id')
+      ]);
+      if (schoolLookupError) throw schoolLookupError;
+      if (teacherLookupError) throw teacherLookupError;
+      const schoolIdByCode = new Map((Array.isArray(schoolRows) ? schoolRows : [])
+        .map(row => [String(row.school_code || '').trim().toUpperCase(), String(row.id || '')])
+        .filter(([code, id]) => code && id));
+      const countsById = new Map();
+      (Array.isArray(teacherRows) ? teacherRows : []).forEach(teacher => {
+        const id = String(teacher.school_id || '');
+        if (id) countsById.set(id, (countsById.get(id) || 0) + 1);
+      });
+      teacherCountBySchoolId = new Map(schools.map(school => {
+        const code = String(school.school_code || '').trim().toUpperCase();
+        const schoolId = schoolIdByCode.get(code);
+        return [String(school.id), schoolId ? (countsById.get(schoolId) || 0) : null];
+      }));
+    } catch (countError) {
+      teacherCountsAvailable = false;
+      console.warn('Master school directory teacher counts unavailable:', countError?.message || countError);
+    }
     if (!schools.length) {
-      rows.innerHTML = '<tr><td colspan="6" class="p-5 text-slate-500">No schools registered yet.</td></tr>';
+      rows.innerHTML = '<tr><td colspan="7" class="p-5 text-slate-500">No schools registered yet.</td></tr>';
       return;
     }
     rows.innerHTML = schools.map(s => `<tr class="border-t border-slate-100 dark:border-slate-800">
       <td class="p-3 font-bold">${masterEscape(s.name)}</td><td class="p-3 font-mono">${masterEscape(s.school_code)}</td>
       <td class="p-3">${masterEscape(s.admin_email || '—')}</td><td class="p-3"><span class="px-2 py-1 rounded-lg text-xs font-bold ${s.status==='active'?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700'}">${masterEscape(s.status)}</span></td>
-       <td class="p-3"><div class="flex flex-wrap gap-2">${s.status!=='active' ? '<span class="inline-flex whitespace-nowrap rounded-lg bg-slate-200 text-slate-600 px-3 py-2 text-xs font-bold cursor-not-allowed" aria-disabled="true">Portal suspended</span>' : (String(s.school_code || '').trim().toUpperCase() === 'NTONSO-A-01' ? '<a href="' + window.location.origin + window.location.pathname + '" class="inline-flex whitespace-nowrap rounded-lg bg-sdaNavy-900 text-white px-3 py-2 text-xs font-bold hover:opacity-90" target="_blank" rel="noopener">Open School</a>' : '<a href="g.html?c=' + encodeURIComponent(String(s.school_code || '').trim().toUpperCase()) + '" class="inline-flex whitespace-nowrap rounded-lg bg-sdaNavy-900 text-white px-3 py-2 text-xs font-bold hover:opacity-90" target="_blank" rel="noopener">Open Gateway</a>')}<button type="button" onclick="masterCopyGateway('${masterEscape(String(s.school_code || '').trim().toUpperCase())}',this)" class="inline-flex whitespace-nowrap rounded-lg bg-amber-500 text-slate-950 px-3 py-2 text-xs font-bold hover:bg-amber-400">Copy Gateway Link</button></div></td>
+      <td class="p-3 text-center font-bold tabular-nums">${teacherCountsAvailable ? (teacherCountBySchoolId.get(String(s.id)) ?? '—') : 'Unavailable'}</td>
+      <td class="p-3"><div class="flex flex-wrap gap-2">${s.status!=='active' ? '<span class="inline-flex whitespace-nowrap rounded-lg bg-slate-200 text-slate-600 px-3 py-2 text-xs font-bold cursor-not-allowed" aria-disabled="true">Portal suspended</span>' : (String(s.school_code || '').trim().toUpperCase() === 'NTONSO-A-01' ? '<a href="' + window.location.origin + window.location.pathname + '" class="inline-flex whitespace-nowrap rounded-lg bg-sdaNavy-900 text-white px-3 py-2 text-xs font-bold hover:opacity-90" target="_blank" rel="noopener">Open School</a>' : '<a href="g.html?c=' + encodeURIComponent(String(s.school_code || '').trim().toUpperCase()) + '" class="inline-flex whitespace-nowrap rounded-lg bg-sdaNavy-900 text-white px-3 py-2 text-xs font-bold hover:opacity-90" target="_blank" rel="noopener">Open Gateway</a>')}<button type="button" onclick="masterCopyGateway('${masterEscape(String(s.school_code || '').trim().toUpperCase())}',this)" class="inline-flex whitespace-nowrap rounded-lg bg-amber-500 text-slate-950 px-3 py-2 text-xs font-bold hover:bg-amber-400">Copy Gateway Link</button></div></td>
       <td class="p-3"><button onclick="masterToggleSchool('${masterEscape(String(s.id))}','${s.status==='active'?'suspended':'active'}')" class="rounded-lg px-3 py-2 text-xs font-bold ${s.status==='active'?'bg-rose-100 text-rose-700':'bg-emerald-100 text-emerald-700'}">${s.status==='active'?'Suspend':'Activate'}</button></td></tr>`).join('');
+    if (!teacherCountsAvailable) masterNotice('School directory loaded, but teacher counts are unavailable. Check Master Super Admin read access to the schools and teachers tables, then select Refresh.', true);
+    else masterNotice('School directory and registered teacher counts refreshed.');
   } catch (err) {
-    if (rows) rows.innerHTML = '<tr><td colspan="6" class="p-5 text-rose-600">Could not load directory. Check the platform tables and RLS policies.</td></tr>';
+    rows.innerHTML = '<tr><td colspan="7" class="p-5 text-rose-600">Could not load directory. Check the platform tables and RLS policies.</td></tr>';
     masterNotice(err?.message || 'Unable to load school directory.', true);
   }
 }
