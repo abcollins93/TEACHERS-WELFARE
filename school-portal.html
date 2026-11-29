@@ -3170,7 +3170,6 @@ async function renderTeacherDashboard(profile,school){
   };
   const currentYear=now.getFullYear();
   const currentYearPrefix=String(currentYear)+'-';
-  const currentMonthKey=currentYearPrefix+String(now.getMonth()+1).padStart(2,'0');
   const elapsedMonthsInCurrentYear=now.getMonth()+1;
   const currentYearPaidMonthKeys=new Set(activeRows.map(contributionMonthKey).filter(key=>
    key.startsWith(currentYearPrefix)&&key<=currentMonthKey
