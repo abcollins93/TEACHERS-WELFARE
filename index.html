@@ -5460,11 +5460,17 @@ async function masterLoadSchools() {
       if (schoolLookupError) throw schoolLookupError;
       const verifiedSchools = Array.isArray(schoolRows) ? schoolRows : [];
       const verifiedIndexByKey = new Map();
+      const verifiedIndexByName = new Map();
       verifiedSchools.forEach((verifiedSchool, index) => {
         valuesForFields(verifiedSchool, identifierFields).forEach(key => {
           if (!verifiedIndexByKey.has(key)) verifiedIndexByKey.set(key, new Set());
           verifiedIndexByKey.get(key).add(index);
         });
+        const schoolName = normalizeSchoolKey(verifiedSchool.name);
+        if (schoolName) {
+          if (!verifiedIndexByName.has(schoolName)) verifiedIndexByName.set(schoolName, new Set());
+          verifiedIndexByName.get(schoolName).add(index);
+        }
       });
       const resolveSchoolIndex = record => {
         const matches = new Set();
@@ -5494,6 +5500,13 @@ async function masterLoadSchools() {
         valuesForFields(teacher, teacherIdentifierFields).forEach(key => {
           (verifiedIndexByKey.get(key) || []).forEach(index => matches.add(index));
         });
+        // Some legacy teacher rows store the school name in the "school"
+        // field rather than a UUID/code. Match that value only against the
+        // verified school's name, and still reject conflicting identifiers.
+        const schoolNameValue = normalizeSchoolKey(teacher.school);
+        if (schoolNameValue) {
+          (verifiedIndexByName.get(schoolNameValue) || []).forEach(index => matches.add(index));
+        }
         // Conflicting keys must never attribute a teacher to the wrong tenant.
         if (matches.size !== 1) return;
         const verifiedIndex = [...matches][0];
