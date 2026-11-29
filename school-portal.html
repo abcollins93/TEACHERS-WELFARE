@@ -8287,5 +8287,12 @@ body:not(.sidebar-open){overflow-y:visible!important}
 @media(prefers-reduced-motion:reduce){#wfTeacherPanel #teacherOwnProfilePrint{transition:none!important}}
 @media print{#wfTeacherPanel #teacherOwnProfilePrint{display:none!important;visibility:hidden!important}}
 </style>
+<style id="welfare-admin-hide-member-dashboard-card-2026-11-29">
+/* The verified membership card is rendered for member sessions only.
+   Its existing hidden state must win over the card's !important grid styling. */
+#dashboard #teacherDashboardProfile[hidden]{
+  display:none!important;
+}
+</style>
 </body>
 </html>
