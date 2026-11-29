@@ -5457,20 +5457,28 @@ async function masterLoadSchools() {
       };
       // Exact head counts avoid downloading teacher rows or REST page-size
       // truncation. A verified school with no teachers returns numeric zero.
+      const unmatchedDirectorySchoolIds = new Set();
       const countResults = await Promise.all(schools.map(async school => {
+        const directoryId = String(school.id);
         const verifiedSchool = resolveVerifiedSchool(school);
-        if (!verifiedSchool) return [String(school.id), null];
+        if (!verifiedSchool) {
+          unmatchedDirectorySchoolIds.add(directoryId);
+          return [directoryId, null];
+        }
         const { count, error: countError } = await supabaseClient.from('teachers')
           .select('id', { count: 'exact', head: true })
           .eq('school_id', String(verifiedSchool.id));
         if (countError) throw countError;
         const exactCount = Number(count);
-        return [String(school.id), count === null || count === undefined || !Number.isFinite(exactCount) ? null : exactCount];
+        if (count === null || count === undefined || !Number.isFinite(exactCount)) {
+          throw new Error('An exact teacher count was not returned for verified school ' + String(verifiedSchool.school_code || directoryId) + '.');
+        }
+        return [directoryId, exactCount];
       }));
       teacherCountBySchoolId = new Map(countResults);
-      // Only unresolved/conflicting school links are unmatched; a verified
-      // school with an exact count of zero is complete and displays as 0.
-      teacherCountsIncomplete = countResults.some(([, count]) => count === null);
+      // Only genuinely unresolved/conflicting school links trigger the
+      // unmatched warning. A successful exact count of zero is displayed as 0.
+      teacherCountsIncomplete = unmatchedDirectorySchoolIds.size > 0;
     } catch (countError) {
       teacherCountsAvailable = false;
       console.warn('Master school directory teacher counts unavailable:', countError?.message || countError);
