@@ -2651,10 +2651,10 @@ async function renderTeacherDashboard(profile,school){
   idDownload.dataset.exportBusy='true';
   idDownload.disabled=true;
   let exportFrame=null;
-  const withTimeout=(promise,ms,message)=>Promise.race([
-   Promise.resolve(promise),
-   new Promise((_,reject)=>setTimeout(()=>reject(new Error(message)),ms))
-  ]);
+  const withTimeout=(promise,ms,message)=>new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(new Error(message)),ms);
+   Promise.resolve(promise).then(value=>{clearTimeout(timer);resolve(value);},error=>{clearTimeout(timer);reject(error);});
+  });
   const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const waitForImage=async(image,timeout=6500)=>{
    if(!image||!image.getAttribute('src'))return false;
