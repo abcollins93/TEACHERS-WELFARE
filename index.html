@@ -5428,34 +5428,90 @@ async function masterLoadSchools() {
     if (activeCount) activeCount.textContent = schools.filter(x => x.status === 'active').length;
     if (suspendedCount) suspendedCount.textContent = schools.filter(x => x.status === 'suspended').length;
 
-    // Teacher counts are supplied by a narrowly scoped, server-authorized
-    // Master Super Admin endpoint. Browser-side SELECT on teachers is
-    // intentionally blocked by tenant RLS and must not be used for this view.
+    // Counts come only from the authenticated server endpoint. Never read
+    // every tenant's teacher rows from the browser under the school-scoped RLS model.
     let teacherCountsAvailable = true;
+    let teacherCountNotice = '';
     const teacherCountByDirectoryId = new Map();
     try {
       const { data: countResponse, error: countError } = await supabaseClient.functions
         .invoke('master-school-teacher-counts', { body: {} });
-      if (countError) throw countError;
+      if (countError) {
+        const status = Number(countError.context?.status) || 0;
+        let serverMessage = '';
+        try {
+          const response = countError.context;
+          if (response && typeof response.clone === 'function') {
+            const payload = await response.clone().json();
+            serverMessage = String(payload?.error || payload?.message || '');
+          }
+        } catch (_) {}
+        console.warn('Master school teacher-count endpoint request failed:', {
+          status: status || 'network/unknown',
+          message: serverMessage || countError.message || 'No response detail'
+        });
+        if (status === 404) {
+          throw new Error('The master-school-teacher-counts Edge Function is not deployed in Supabase. Deploy the function, then select Refresh.');
+        }
+        if (status === 401 || status === 403) {
+          throw new Error('The teacher-count endpoint rejected this session. Verify the active Master Super Admin authorization and Edge Function JWT settings.');
+        }
+        throw new Error('The teacher-count endpoint could not be reached' +
+          (status ? ' (HTTP ' + status + ')' : '') +
+          '. Check its deployment and Supabase Edge Function logs, then refresh.');
+      }
+
       const countRows = Array.isArray(countResponse?.schools) ? countResponse.schools : [];
-      const countsById = new Map(countRows.map(item => [
-        String(item.platform_school_id || ''),
-        Number(item.teacher_count)
-      ]));
+      const byPlatformId = new Map();
+      const byOperationalId = new Map();
+      const bySchoolCode = new Map();
+      const normalizeKey = value => String(value ?? '').trim().toUpperCase();
+      const parseTeacherCount = value => {
+        if (typeof value === 'number') return Number.isSafeInteger(value) && value >= 0 ? value : null;
+        if (typeof value === 'string' && value.trim() !== '') {
+          const parsed = Number(value);
+          return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+        }
+        return null;
+      };
+      countRows.forEach(item => {
+        const count = parseTeacherCount(item?.teacher_count);
+        if (count === null) return;
+        const platformId = normalizeKey(item?.platform_school_id);
+        const operationalId = normalizeKey(item?.operational_school_id || item?.school_id);
+        const schoolCode = normalizeKey(item?.school_code);
+        const record = { count };
+        if (platformId) byPlatformId.set(platformId, record);
+        if (operationalId) byOperationalId.set(operationalId, record);
+        if (schoolCode) {
+          const matches = bySchoolCode.get(schoolCode) || [];
+          matches.push(record);
+          bySchoolCode.set(schoolCode, matches);
+        }
+      });
+
       schools.forEach(school => {
-        const directoryId = String(school.id ?? '');
-        const count = countsById.get(directoryId);
-        if (Number.isInteger(count) && count >= 0) {
-          teacherCountByDirectoryId.set(directoryId, count);
+        const directoryId = normalizeKey(school.id);
+        const operationalId = normalizeKey(school.operational_school_id);
+        const schoolCode = normalizeKey(school.school_code);
+        const codeMatches = bySchoolCode.get(schoolCode) || [];
+        const match = (directoryId && byPlatformId.get(directoryId)) ||
+          (operationalId && byOperationalId.get(operationalId)) ||
+          (codeMatches.length === 1 ? codeMatches[0] : null);
+        if (match && Number.isSafeInteger(match.count) && match.count >= 0) {
+          teacherCountByDirectoryId.set(String(school.id ?? ''), match.count);
         } else {
           teacherCountsAvailable = false;
         }
       });
+      if (!teacherCountsAvailable) {
+        teacherCountNotice = 'Some teacher counts could not be matched to a unique school identifier. Verify the platform school ID, operational school ID, and normalized school code mapping.';
+      }
     } catch (countError) {
       teacherCountsAvailable = false;
-      console.warn('Master school directory teacher counts unavailable:', countError?.message || countError);
+      teacherCountNotice = countError?.message || 'The teacher-count service is unavailable. Verify its deployment and configuration, then refresh.';
+      console.warn('Master school directory teacher counts unavailable:', teacherCountNotice);
     }
-
     if (!schools.length) {
       rows.innerHTML = '<tr><td colspan="7" class="p-5 text-slate-500">No schools registered yet.</td></tr>';
       return;
@@ -5463,11 +5519,11 @@ async function masterLoadSchools() {
     rows.innerHTML = schools.map(s => `<tr class="border-t border-slate-100 dark:border-slate-800">
       <td class="p-3 font-bold">${masterEscape(s.name)}</td><td class="p-3 font-mono">${masterEscape(s.school_code)}</td>
       <td class="p-3">${masterEscape(s.admin_email || '—')}</td><td class="p-3"><span class="px-2 py-1 rounded-lg text-xs font-bold ${s.status==='active'?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700'}">${masterEscape(s.status)}</span></td>
-      <td class="p-3 text-center font-bold tabular-nums">${teacherCountsAvailable ? (teacherCountByDirectoryId.get(String(s.id ?? '')) ?? 0) : 'Unavailable'}</td>
+      <td class="p-3 text-center font-bold tabular-nums">${teacherCountByDirectoryId.has(String(s.id ?? '')) ? teacherCountByDirectoryId.get(String(s.id ?? '')) : 'Unavailable'}</td>
       <td class="p-3"><div class="flex flex-wrap gap-2">${s.status!=='active' ? '<span class="inline-flex whitespace-nowrap rounded-lg bg-slate-200 text-slate-600 px-3 py-2 text-xs font-bold cursor-not-allowed" aria-disabled="true">Portal suspended</span>' : (String(s.school_code || '').trim().toUpperCase() === 'NTONSO-A-01' ? '<a href="' + window.location.origin + window.location.pathname + '" class="inline-flex whitespace-nowrap rounded-lg bg-sdaNavy-900 text-white px-3 py-2 text-xs font-bold hover:opacity-90" target="_blank" rel="noopener">Open School</a>' : '<a href="g.html?c=' + encodeURIComponent(String(s.school_code || '').trim().toUpperCase()) + '" class="inline-flex whitespace-nowrap rounded-lg bg-sdaNavy-900 text-white px-3 py-2 text-xs font-bold hover:opacity-90" target="_blank" rel="noopener">Open Gateway</a>')}<button type="button" onclick="masterCopyGateway('${masterEscape(String(s.school_code || '').trim().toUpperCase())}',this)" class="inline-flex whitespace-nowrap rounded-lg bg-amber-500 text-slate-950 px-3 py-2 text-xs font-bold hover:bg-amber-400">Copy Gateway Link</button></div></td>
       <td class="p-3"><button onclick="masterToggleSchool('${masterEscape(String(s.id))}','${s.status==='active'?'suspended':'active'}')" class="rounded-lg px-3 py-2 text-xs font-bold ${s.status==='active'?'bg-rose-100 text-rose-700':'bg-emerald-100 text-emerald-700'}">${s.status==='active'?'Suspend':'Activate'}</button></td></tr>`).join('');
     if (!teacherCountsAvailable) {
-      masterNotice('School directory loaded, but teacher counts are unavailable. Check Master Super Admin read access to the schools and teachers tables, then select Refresh.', true);
+      masterNotice(teacherCountNotice || 'Some teacher counts are unavailable. Verify the server-side count service and school mappings, then select Refresh.', true);
     } else {
       masterNotice('School directory and registered teacher counts refreshed.');
     }

@@ -32,8 +32,8 @@ Deno.serve(async (req: Request) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || secretFromJson("SUPABASE_PUBLISHABLE_KEYS");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || secretFromJson("SUPABASE_SECRET_KEYS");
   const authorization = req.headers.get("Authorization") || "";
-  if (!url || !anonKey || !serviceKey) return respond({ error: "Server configuration is incomplete." }, 500);
-  if (!authorization.startsWith("Bearer ")) return respond({ error: "Sign in required." }, 401);
+  if (!url || !anonKey || !serviceKey) return respond({ code: "CONFIG_MISSING", error: "Server configuration is incomplete." }, 500);
+  if (!authorization.startsWith("Bearer ")) return respond({ code: "AUTH_REQUIRED", error: "Sign in required." }, 401);
 
   const token = authorization.slice(7);
   const caller = createClient(url, anonKey, {
@@ -46,7 +46,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const { data: authData, error: authError } = await caller.auth.getUser(token);
-    if (authError || !authData.user) return respond({ error: "Your session is invalid or expired. Sign in again." }, 401);
+    if (authError || !authData.user) return respond({ code: "AUTH_INVALID", error: "Your session is invalid or expired. Sign in again." }, 401);
 
     // Authorize exclusively from the server-controlled platform grant.
     const { data: grant, error: grantError } = await admin
@@ -55,19 +55,19 @@ Deno.serve(async (req: Request) => {
       .eq("user_id", authData.user.id)
       .eq("active", true)
       .maybeSingle();
-    if (grantError) return respond({ error: "Master Super Admin authorization could not be verified." }, 500);
-    if (!grant) return respond({ error: "Active Master Super Admin access is required." }, 403);
+    if (grantError) return respond({ code: "SUPER_ADMIN_CHECK_FAILED", error: "Master Super Admin authorization could not be verified." }, 500);
+    if (!grant) return respond({ code: "SUPER_ADMIN_REQUIRED", error: "Active Master Super Admin access is required." }, 403);
 
     const { data: directorySchools, error: directoryError } = await admin
       .from("platform_schools")
       .select("id,name,school_code,status,operational_school_id")
       .order("created_at", { ascending: false });
-    if (directoryError) return respond({ error: "The school directory could not be loaded." }, 500);
+    if (directoryError) return respond({ code: "DIRECTORY_READ_FAILED", error: "The school directory could not be loaded." }, 500);
 
     const { data: operationalSchools, error: schoolsError } = await admin
       .from("schools")
       .select("id,school_code,name");
-    if (schoolsError) return respond({ error: "Operational school mappings could not be verified." }, 500);
+    if (schoolsError) return respond({ code: "OPERATIONAL_SCHOOLS_READ_FAILED", error: "Operational school mappings could not be verified." }, 500);
 
     const byId = new Map((operationalSchools || []).map((school) => [String(school.id), school]));
     const byCode = new Map<string, Array<Record<string, unknown>>>();
@@ -89,14 +89,14 @@ Deno.serve(async (req: Request) => {
 
       // If both keys exist, they must resolve to the same operational school.
       if (idMatch && codeMatch && String(idMatch.id) !== String(codeMatch.id)) {
-        return respond({ error: `Conflicting operational-school mapping for ${directorySchool.school_code}.` }, 409);
+        return respond({ code: "SCHOOL_MAPPING_CONFLICT", error: `Conflicting operational-school mapping for ${directorySchool.school_code}.` }, 409);
       }
       const operationalSchool = idMatch || codeMatch;
       if (!operationalSchool) {
-        return respond({ error: `No unique operational-school mapping exists for ${directorySchool.school_code}.` }, 409);
+        return respond({ code: "SCHOOL_MAPPING_NOT_FOUND", error: `No unique operational-school mapping exists for ${directorySchool.school_code}.` }, 409);
       }
       if (normalize(operationalSchool.school_code) !== directoryCode) {
-        return respond({ error: `School-code verification failed for ${directorySchool.school_code}.` }, 409);
+        return respond({ code: "SCHOOL_CODE_MISMATCH", error: `School-code verification failed for ${directorySchool.school_code}.` }, 409);
       }
 
       // Exact head count executes with the server-held service role, not the
@@ -106,11 +106,13 @@ Deno.serve(async (req: Request) => {
         .select("id", { count: "exact", head: true })
         .eq("school_id", String(operationalSchool.id));
       if (countError || count === null || count === undefined || !Number.isInteger(Number(count))) {
-        return respond({ error: `Teacher count could not be verified for ${directorySchool.school_code}.` }, 500);
+        return respond({ code: "TEACHER_COUNT_FAILED", error: `Teacher count could not be verified for ${directorySchool.school_code}.` }, 500);
       }
       results.push({
         platform_school_id: String(directorySchool.id),
-        school_code: String(directorySchool.school_code || ""),
+        operational_school_id: String(operationalSchool.id),
+        school_id: String(operationalSchool.id),
+        school_code: normalize(directorySchool.school_code),
         teacher_count: Number(count),
       });
     }
@@ -118,6 +120,6 @@ Deno.serve(async (req: Request) => {
     return respond({ schools: results });
   } catch (error) {
     console.error("Master school teacher count request failed:", error instanceof Error ? error.message : "Unknown error");
-    return respond({ error: "Teacher counts could not be retrieved securely." }, 500);
+    return respond({ code: "INTERNAL_ERROR", error: "Teacher counts could not be retrieved securely." }, 500);
   }
 });
