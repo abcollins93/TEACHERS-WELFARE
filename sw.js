@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_VERSION='twf-pwa-shell-v95-master-school-teacher-count-diagnostics';
+const CACHE_VERSION='twf-pwa-shell-v96-startup-scroll-runtime-polish';
 const STATEMENT_CACHE='twf-cached-statements-v1';
 const NETWORK_TIMEOUT_MS=8000;
 const STATIC_TIMEOUT_MS=6500;
@@ -33,7 +33,7 @@ const SHELL_ASSETS=[
  './offline.html',
  './manifest.json',
  './pwa.js',
- './school-portal-workflows.js?v=20261129-startup-responsive-v33',
+ './school-portal-workflows.js?v=20261129-startup-responsive-v34',
  './icons/welfare-portal.svg'
 ];
 const CDN_ASSETS=[

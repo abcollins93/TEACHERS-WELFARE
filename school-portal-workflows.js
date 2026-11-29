@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 window.__welfareWorkflowBundleState='loading';
-window.__welfareWorkflowBundleVersion='20261129-startup-responsive-v27';
+window.__welfareWorkflowBundleVersion='20261129-startup-responsive-v34';
 const $=id=>document.getElementById(id);
 // Yield between large tenant hydration phases so touch, scroll and taps are serviced promptly.
 const yieldToBrowser=()=>new Promise(resolve=>window.setTimeout(resolve,0));

@@ -2755,8 +2755,8 @@ function saveSessionState() {
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
 }
 
-async function restoreSessionState() {
-    await loadCloudData();
+function restoreSessionState() {
+    // Restore the local sign-in shell immediately; cloud data hydrates in stage two.
     try {
         const saved = localStorage.getItem(SESSION_KEY);
         if (!saved) {
@@ -2780,15 +2780,38 @@ async function restoreSessionState() {
     }
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', () => {
     window.startWelfareMainSkeletons?.();
     populateRankSelects();
     initializeDates();
     applySavedTheme();
-    await restoreSessionState();
-    renderAll();
-    updateAdminInterface();
-    window.finishWelfareMainSkeletons?.();
+    restoreSessionState();
+
+    const startHydration = async () => {
+        try {
+            await renderAllResponsive();
+            updateAdminInterface();
+        } catch (error) {
+            console.error('[Welfare startup] Initial interface rendering failed:', error);
+        } finally {
+            window.finishWelfareMainSkeletons?.();
+        }
+        // Cloud hydration starts only after the first usable interface has painted.
+        window.setTimeout(async () => {
+            try {
+                await loadCloudData();
+                if (!selectedTeacherId) {
+                    const availableTeachers = getAllTeachers();
+                    selectedTeacherId = loggedInTeacherId || availableTeachers[0]?.id || null;
+                }
+                await renderAllResponsive();
+                updateAdminInterface();
+            } catch (error) {
+                console.error('[Welfare startup] Background data refresh failed:', error);
+            }
+        }, 80);
+    };
+    requestAnimationFrame(() => { void startHydration(); });
 });
 
 function todayISO() {
@@ -2982,6 +3005,23 @@ function renderAll() {
     renderBroadcastInput();
     renderAuditDashboardStats();
     renderAuditTable();
+}
+
+// Yield between independent render phases during startup/background hydration.
+async function renderAllResponsive() {
+    const phases = [
+        populateTeacherSelects, populateAdminSelects, renderDashboard,
+        renderProfileSection, renderTeachersSection, renderPaymentsSection,
+        renderWelfareSection, renderAdminRoster, renderAdminSettings,
+        renderAdminUsersTable, renderLiveTicker, renderMemberLiveTicker,
+        renderHeaderPassport, renderHeaderGreeting, renderBroadcastInput,
+        renderAuditDashboardStats, renderAuditTable
+    ];
+    for (const phase of phases) {
+        try { phase(); }
+        catch (error) { console.error('[Welfare render] '+phase.name+' failed:', error); }
+        await new Promise(resolve => requestAnimationFrame(resolve));
+    }
 }
 
 function renderBroadcastInput() {
@@ -5173,6 +5213,14 @@ function toggleSidebar() {
 function openMobileSidebar() {
     const sidebar = document.getElementById('sidebar');
     const overlay = document.getElementById('mobileOverlay');
+    if (!sidebar || !overlay) return;
+    if (!document.documentElement.classList.contains('welfare-mobile-scroll-locked')) {
+        const scrollY = window.scrollY || window.pageYOffset || 0;
+        window.__welfareMobileScrollY = scrollY;
+        document.body.style.top = '-'+scrollY+'px';
+        document.documentElement.classList.add('welfare-mobile-scroll-locked');
+        document.body.classList.add('welfare-mobile-scroll-locked');
+    }
     sidebar.classList.add('mobile-open');
     overlay.classList.add('show');
 }
@@ -5180,9 +5228,31 @@ function openMobileSidebar() {
 function closeMobileSidebar() {
     const sidebar = document.getElementById('sidebar');
     const overlay = document.getElementById('mobileOverlay');
-    sidebar.classList.remove('mobile-open');
-    overlay.classList.remove('show');
+    sidebar?.classList.remove('mobile-open');
+    overlay?.classList.remove('show');
+    if (document.documentElement.classList.contains('welfare-mobile-scroll-locked')) {
+        const scrollY = Math.max(0, Number(window.__welfareMobileScrollY) || 0);
+        document.documentElement.classList.remove('welfare-mobile-scroll-locked');
+        document.body.classList.remove('welfare-mobile-scroll-locked');
+        document.body.style.position = '';
+        document.body.style.top = '';
+        document.body.style.left = '';
+        document.body.style.right = '';
+        document.body.style.width = '';
+        document.body.style.overflow = '';
+        const root = document.documentElement;
+        const priorBehavior = root.style.scrollBehavior;
+        root.style.scrollBehavior = 'auto';
+        window.scrollTo(0, scrollY);
+        requestAnimationFrame(() => { root.style.scrollBehavior = priorBehavior; });
+        delete window.__welfareMobileScrollY;
+    }
 }
+
+document.addEventListener('keydown', event => {
+    const sidebar = document.getElementById('sidebar');
+    if (event.key === 'Escape' && sidebar?.classList.contains('mobile-open')) closeMobileSidebar();
+});
 
 function toggleDarkMode() {
     document.documentElement.classList.toggle('dark');
@@ -5677,5 +5747,27 @@ main.flex-1{
 #section-profile .profile-accent-gold{border-top-color:#d6a637!important}
 #section-profile .profile-accent-purple{border-top-color:#8b5cf6!important}
 </style>
+<style id="responsive-startup-scroll-guardrails">
+:root{--welfare-header-clearance:80px}
+html{height:100%;overflow-y:auto;overscroll-behavior-y:contain;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+body{min-height:100%;overflow-x:hidden}
+#mainWrapper{padding-top:calc(var(--welfare-header-clearance,80px) + 8px)!important}
+main.flex-1{padding-top:0!important}
+#dashboard,.dash-layout,#schoolOverview{padding-top:0!important}
+#portalFixedHeader{z-index:5000!important}
+@media(max-width:1023px){
+ #sidebar{position:fixed!important;top:0!important;bottom:auto!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;z-index:6000!important;background:#030a16!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important;touch-action:pan-y}
+ #sidebar.mobile-open{transform:translateX(0)!important}
+ #mobileOverlay{position:fixed!important;inset:0!important;z-index:5900!important;background:rgba(3,10,22,.76)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ #mobileOverlay.show{display:block!important}
+ #portalFixedHeader{z-index:5000!important}
+}
+html.welfare-mobile-scroll-locked{overflow:hidden!important;overscroll-behavior:none!important}
+body.welfare-mobile-scroll-locked{position:fixed!important;left:0!important;right:0!important;width:100%!important;overflow:hidden!important;overscroll-behavior:none!important}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.page-section{animation:none!important}}
+</style>
+<script id="measure-welfare-fixed-header-clearance">
+(()=>{const root=document.documentElement,header=document.getElementById('portalFixedHeader');if(!header)return;const measure=()=>{const height=Math.max(0,Math.ceil(header.getBoundingClientRect().height||80));root.style.setProperty('--welfare-header-clearance',height+'px');};measure();if('ResizeObserver'in window){const observer=new ResizeObserver(measure);observer.observe(header);}window.addEventListener('resize',measure,{passive:true});})();
+</script>
 </body>
 </html>
