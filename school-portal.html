@@ -3160,7 +3160,7 @@ async function renderTeacherDashboard(profile,school){
   // Dues begin in the member's registration month when registration occurred
   // during this calendar year; earlier registrations start in January.
   const registrationRaw=teacherRecord?.registration_date||profile?.registration_date||profile?.registered_at||profile?.created_at||'';
-  const registrationMatch=String(registrationRaw).trim().match(/^(\\d{4})-(\\d{1,2})/);
+  const registrationMatch=String(registrationRaw).trim().match(/^(\d{4})-(\d{1,2})/);
   const registrationYear=registrationMatch?Number(registrationMatch[1]):NaN;
   const registrationMonth=registrationMatch?Number(registrationMatch[2]):NaN;
   const firstEligibleMonth=Number.isInteger(registrationYear)&&registrationYear>currentYear
@@ -3204,7 +3204,7 @@ async function renderTeacherDashboard(profile,school){
   const currentYear=now.getFullYear();
   const currentMonthNumber=now.getMonth()+1;
   const registrationRaw=teacherRecord?.registration_date||profile?.registration_date||profile?.registered_at||profile?.created_at||'';
-  const registrationMatch=String(registrationRaw).trim().match(/^(\\d{4})-(\\d{1,2})/);
+  const registrationMatch=String(registrationRaw).trim().match(/^(\d{4})-(\d{1,2})/);
   const registrationYear=registrationMatch?Number(registrationMatch[1]):NaN;
   const registrationMonth=registrationMatch?Number(registrationMatch[2]):NaN;
   const firstEligibleMonth=Number.isInteger(registrationYear)&&registrationYear>currentYear
