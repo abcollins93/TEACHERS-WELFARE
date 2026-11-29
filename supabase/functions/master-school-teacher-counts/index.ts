@@ -13,13 +13,24 @@ const respond = (body: Record<string, unknown>, status = 200) =>
 
 const normalize = (value: unknown) => String(value ?? "").trim().toUpperCase();
 
+function secretFromJson(name: string): string {
+  const raw = Deno.env.get(name);
+  if (!raw) return "";
+  try {
+    const parsed = JSON.parse(raw);
+    return String(parsed.default || "");
+  } catch {
+    return "";
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return respond({ error: "POST required." }, 405);
 
   const url = Deno.env.get("SUPABASE_URL") || "";
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || secretFromJson("SUPABASE_PUBLISHABLE_KEYS");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || secretFromJson("SUPABASE_SECRET_KEYS");
   const authorization = req.headers.get("Authorization") || "";
   if (!url || !anonKey || !serviceKey) return respond({ error: "Server configuration is incomplete." }, 500);
   if (!authorization.startsWith("Bearer ")) return respond({ error: "Sign in required." }, 401);
