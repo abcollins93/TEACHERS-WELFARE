@@ -2213,8 +2213,8 @@ body:has(#login:not(.hidden)) header.top{display:none!important}
   <div class="teacher-dashboard-table-wrap"><table><thead><tr><th>MONTH / YEAR</th><th>RECEIPT / REF NO.</th><th>AMOUNT PAID</th><th>DATE PAID</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="teacherDashboardContributionRows"><tr><td colspan="6">Loading your personal contributions…</td></tr></tbody></table></div>
  </article>
  <article class="teacher-dashboard-ledger-card">
-  <header><div><span class="teacher-dashboard-kicker">SCHOOL-WIDE TRANSPARENCY</span><h3>Welfare Payouts &amp; Fund Withdrawal Log</h3><p>All welfare disbursements recorded by your school administrator.</p></div><span class="teacher-ledger-count" id="teacherDashboardPayoutState">Loading…</span></header>
-  <div class="teacher-dashboard-table-wrap"><table><thead><tr><th>REF NO.</th><th>BENEFICIARY</th><th>REASON</th><th>AMOUNT</th><th>DATE</th><th>ACTION</th></tr></thead><tbody id="teacherDashboardPayoutRows"><tr><td colspan="6">Loading school payout records…</td></tr></tbody></table></div>
+  <header><div><span class="teacher-dashboard-kicker">PERSONAL RECORDS</span><h3>My Welfare Payouts</h3><p>Only welfare payouts recorded for your own membership are shown here.</p></div><span class="teacher-ledger-count" id="teacherDashboardPayoutState">Loading…</span></header>
+  <div class="teacher-dashboard-table-wrap"><table><thead><tr><th>REF NO.</th><th>BENEFICIARY</th><th>REASON</th><th>AMOUNT</th><th>DATE</th><th>ACTION</th></tr></thead><tbody id="teacherDashboardPayoutRows"><tr><td colspan="6">Loading your personal payout records…</td></tr></tbody></table></div>
  </article>
 </section>
 </div><section id="wfAccountSettingsPanel" class="panel hidden" aria-label="Account settings" style="margin:0 0 18px"></section></div>
@@ -3061,13 +3061,16 @@ async function renderTeacherDashboard(profile,school){
   const statuses=[row.status,row.transaction_status,row.reversal_status].map(value=>String(value||'').trim().toLowerCase());
   const reversedFlag=[row.is_reversed,row.isReversed,row.reversed].some(value=>value===true||['true','t','1','yes'].includes(String(value).trim().toLowerCase()));
   const amount=Number(row.amount);
-  return Number.isFinite(amount)&&amount>0&&!statuses.includes('reversed')&&!reversedFlag&&!row.reversed_at&&!row.reversedAt;
+  const inactive=statuses.some(status=>['reversed','inactive','deleted','cancelled','canceled','void','archived'].includes(status));
+  return Number.isFinite(amount)&&amount>0&&!inactive&&!reversedFlag&&!row.reversed_at&&!row.reversedAt;
  };
  const loggedInTeacherStaffId=String(profile.staff_id||profile.staffId||teacherRecord?.staff_id||'').trim().toLowerCase();
  const loggedInTeacherEmail=String(user?.email||profile.email||profile.email_address||'').trim().toLowerCase();
  const loggedInTeacherKeys=[teacherId,loggedInTeacherStaffId,loggedInTeacherEmail].filter(Boolean);
  const isMyTeacherContribution=row=>{
   if(!row||typeof row!=='object')return false;
+  const rowSchoolId=String(row.school_id||row.schoolId||'').trim();
+  if(rowSchoolId&&rowSchoolId!==String(school.id))return false;
   const rowKeys=[row.teacher_id,row.teacherId,row.staff_id,row.staffId,row.teacher_email,row.email,row.email_address]
    .filter(value=>value!==null&&value!==undefined&&String(value).trim()!=='')
    .map(value=>String(value).trim().toLowerCase());
@@ -3317,8 +3320,9 @@ async function renderTeacherDashboard(profile,school){
    if(!freshOwnPay.error&&memberScopeRowsValid(freshOwnPay.data||[])){payouts.splice(0,payouts.length,...(freshOwnPay.data||[]).filter(isActiveMemberPayout));schoolPayoutLoadError=false;}
    else{payouts.splice(0,payouts.length);schoolPayoutLoadError=true;}
    if(!freshContributionFeed.error){teacherContributionRows=freshContributionFeed.data||[];contributionLoadError=personalContributionRpcLoadError;}
-   else contributionLoadError=true;
-   if(!freshSchoolFundSummary.error){schoolFundBalance=Number(freshSchoolFundSummary.data?.[0]?.total_fund_balance||0);schoolFundSummaryError=false;}else schoolFundSummaryError=true;
+   else{teacherContributionRows=[];contributionLoadError=true;}
+   if(!freshSchoolFundSummary.error){schoolFundBalance=Number(freshSchoolFundSummary.data?.[0]?.total_fund_balance||0);schoolFundSummaryError=false;}
+   else{schoolFundBalance=null;schoolFundSummaryError=true;}
    if(!freshRegisteredMemberCount.error){$('teacherCount').textContent=String(Number(freshRegisteredMemberCount.data||0));}else $('teacherCount').textContent='Unavailable';
    activeTeacherContributionRows=teacherContributionRows.filter(row=>isMyTeacherContribution(row)&&isActiveTeacherContribution(row));
    window.__welfareSetRoleMarker?.('member');window.__welfareRenderFinancialCharts?.({contributions:activeTeacherContributionRows,payouts,scope:'Your personal ledger'},'member');
@@ -3334,8 +3338,10 @@ async function renderTeacherDashboard(profile,school){
     $('teacherConTotal').textContent=cash(refreshedConTotal);
     if($('standardDuesMetric'))$('standardDuesMetric').textContent=String(activeTeacherContributionCount());
    }
-   if(!freshOwnPay.error){$('payoutTotal').textContent='GH₵ '+money(refreshedOwnPayoutTotal);$('teacherConDisbursement').textContent=cash(refreshedOwnPayoutTotal);}
+   if(!schoolPayoutLoadError){$('payoutTotal').textContent='GH₵ '+money(refreshedOwnPayoutTotal);$('teacherConDisbursement').textContent=cash(refreshedOwnPayoutTotal);}
+   else{$('payoutTotal').textContent='Unavailable';$('teacherConDisbursement').textContent='Unavailable';}
    if(!schoolFundSummaryError){$('netTotal').textContent='GH₵ '+money(schoolFundBalance);$('teacherConNet').textContent=cash(schoolFundBalance);$('teacherCurrentFund').textContent=cash(schoolFundBalance);}
+   else{$('netTotal').textContent='Unavailable';$('teacherConNet').textContent='Unavailable';$('teacherCurrentFund').textContent='Unavailable';}
    renderTeacherDashboardLedgers();
   }catch(error){console.warn('[Teacher dashboard] Ledger refresh failed:',error?.message||error);}
  },30000);
