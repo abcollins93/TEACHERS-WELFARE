@@ -5428,105 +5428,28 @@ async function masterLoadSchools() {
     if (activeCount) activeCount.textContent = schools.filter(x => x.status === 'active').length;
     if (suspendedCount) suspendedCount.textContent = schools.filter(x => x.status === 'suspended').length;
 
-    // Counts start at zero for every directory row. A school with no matching
-    // teacher records is therefore displayed as 0, never as a missing value.
-    const teacherCountByDirectoryId = new Map(
-      schools.map(school => [String(school.id ?? ''), 0])
-    );
+    // Teacher counts are supplied by a narrowly scoped, server-authorized
+    // Master Super Admin endpoint. Browser-side SELECT on teachers is
+    // intentionally blocked by tenant RLS and must not be used for this view.
     let teacherCountsAvailable = true;
+    const teacherCountByDirectoryId = new Map();
     try {
-      const identifierFields = ['id', 'school_id', 'schoolId', 'school_code', 'schoolCode'];
-      const teacherIdentifierFields = ['school_id', 'schoolId', 'school_code', 'schoolCode', 'school'];
-      const normalizeSchoolKey = value => {
-        if (value && typeof value === 'object') {
-          return String(value.id ?? value.school_id ?? value.schoolId ??
-            value.school_code ?? value.schoolCode ?? '').trim().toUpperCase();
-        }
-        return String(value ?? '').trim().toUpperCase();
-      };
-      const valuesForFields = (record, fields) => {
-        const values = [];
-        fields.forEach(field => {
-          const value = normalizeSchoolKey(record?.[field]);
-          if (value) values.push(value);
-        });
-        return [...new Set(values)];
-      };
-
-      // Build a verified-school alias index from every supported key. A key
-      // that points to more than one verified school is treated as ambiguous.
-      const { data: schoolRows, error: schoolLookupError } = await supabaseClient
-        .from('schools').select('*');
-      if (schoolLookupError) throw schoolLookupError;
-      const verifiedSchools = Array.isArray(schoolRows) ? schoolRows : [];
-      const verifiedIndexByKey = new Map();
-      const verifiedIndexByName = new Map();
-      verifiedSchools.forEach((verifiedSchool, index) => {
-        valuesForFields(verifiedSchool, identifierFields).forEach(key => {
-          if (!verifiedIndexByKey.has(key)) verifiedIndexByKey.set(key, new Set());
-          verifiedIndexByKey.get(key).add(index);
-        });
-        const schoolName = normalizeSchoolKey(verifiedSchool.name);
-        if (schoolName) {
-          if (!verifiedIndexByName.has(schoolName)) verifiedIndexByName.set(schoolName, new Set());
-          verifiedIndexByName.get(schoolName).add(index);
-        }
-      });
-      const resolveSchoolIndex = record => {
-        const matches = new Set();
-        valuesForFields(record, identifierFields).forEach(key => {
-          (verifiedIndexByKey.get(key) || []).forEach(index => matches.add(index));
-        });
-        return matches.size === 1 ? [...matches][0] : null;
-      };
-
-      // Read teacher identifiers in pages so the count is not truncated by
-      // the REST API's default row limit. Only one count is credited per
-      // teacher ID even when several school keys identify the same school.
-      const teacherRows = [];
-      const pageSize = 1000;
-      for (let offset = 0; ; offset += pageSize) {
-        const { data: page, error: teacherLookupError } = await supabaseClient
-          .from('teachers').select('*').range(offset, offset + pageSize - 1);
-        if (teacherLookupError) throw teacherLookupError;
-        const batch = Array.isArray(page) ? page : [];
-        teacherRows.push(...batch);
-        if (batch.length < pageSize) break;
-      }
-
-      const teacherIdsByVerifiedSchool = new Map();
-      teacherRows.forEach((teacher, rowIndex) => {
-        const matches = new Set();
-        valuesForFields(teacher, teacherIdentifierFields).forEach(key => {
-          (verifiedIndexByKey.get(key) || []).forEach(index => matches.add(index));
-        });
-        // Some legacy teacher rows store the school name in the "school"
-        // field rather than a UUID/code. Match that value only against the
-        // verified school's name, and still reject conflicting identifiers.
-        const schoolNameValue = normalizeSchoolKey(teacher.school);
-        if (schoolNameValue) {
-          (verifiedIndexByName.get(schoolNameValue) || []).forEach(index => matches.add(index));
-        }
-        // Conflicting keys must never attribute a teacher to the wrong tenant.
-        if (matches.size !== 1) return;
-        const verifiedIndex = [...matches][0];
-        if (!teacherIdsByVerifiedSchool.has(verifiedIndex)) {
-          teacherIdsByVerifiedSchool.set(verifiedIndex, new Set());
-        }
-        const teacherId = normalizeSchoolKey(teacher.id) || 'ROW-' + rowIndex;
-        teacherIdsByVerifiedSchool.get(verifiedIndex).add(teacherId);
-      });
-
-      const directoryCountByVerifiedSchool = new Map();
+      const { data: countResponse, error: countError } = await supabaseClient.functions
+        .invoke('master-school-teacher-counts', { body: {} });
+      if (countError) throw countError;
+      const countRows = Array.isArray(countResponse?.schools) ? countResponse.schools : [];
+      const countsById = new Map(countRows.map(item => [
+        String(item.platform_school_id || ''),
+        Number(item.teacher_count)
+      ]));
       schools.forEach(school => {
-        const verifiedIndex = resolveSchoolIndex(school);
-        if (verifiedIndex === null) return;
-        const teacherIds = teacherIdsByVerifiedSchool.get(verifiedIndex);
-        teacherCountByDirectoryId.set(
-          String(school.id ?? ''),
-          teacherIds ? teacherIds.size : 0
-        );
-        directoryCountByVerifiedSchool.set(verifiedIndex, true);
+        const directoryId = String(school.id ?? '');
+        const count = countsById.get(directoryId);
+        if (Number.isInteger(count) && count >= 0) {
+          teacherCountByDirectoryId.set(directoryId, count);
+        } else {
+          teacherCountsAvailable = false;
+        }
       });
     } catch (countError) {
       teacherCountsAvailable = false;
