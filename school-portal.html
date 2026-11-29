@@ -3104,13 +3104,13 @@ async function renderTeacherDashboard(profile,school){
  if(existingStandardCard)existingStandardCard.insertAdjacentElement('afterend',teacherDuesCard);
  $('teacherStandardMonthlyDuesAmount').textContent=teacherStandardDuesError?'Unavailable':'GH₵ '+money(teacherStandardDues||0);
 
- // Member-only contribution gap card. It uses the authenticated personal feed,
- // the member's registration month (or their first active contribution month),
- // and the school's configured monthly dues rate. Reversed entries are excluded.
+ // Member-only current-year contribution status card. It uses the authenticated
+ // personal feed, the member's registration/start month, and the active monthly
+ // dues rate. Only active, non-reversed contribution records are counted.
  const teacherGapCard=document.createElement('div');
  teacherGapCard.id='teacherContributionGap';
  teacherGapCard.className='metric metric-featured metric-member-arrears';
- teacherGapCard.innerHTML='<div class="metric-icon" aria-hidden="true"><i id="teacherContributionGapIcon" class="fa-solid fa-scale-balanced"></i></div><div class="metric-content"><span class="metric-label">CONTRIBUTION STATUS</span><strong id="teacherContributionGapValue">Checking…</strong><span class="metric-note" id="teacherContributionGapNote">Checking your active contribution records</span></div>';
+ teacherGapCard.innerHTML='<div class="metric-icon" aria-hidden="true"><i id="teacherContributionGapIcon" class="fa-solid fa-scale-balanced"></i></div><div class="metric-content"><span class="metric-label">CONTRIBUTION STATUS THIS YEAR</span><strong id="teacherContributionGapValue">Checking…</strong><span class="metric-note" id="teacherContributionGapNote">Checking your active contribution records</span></div>';
  const existingGapCard=$('teacherContributionGap');if(existingGapCard)existingGapCard.remove();
  teacherGapCard.style.setProperty('--metric-accent','#d97706');
  teacherGapCard.style.setProperty('--metric-icon-bg','#fff3d6');
@@ -3155,8 +3155,9 @@ async function renderTeacherDashboard(profile,school){
   const now=new Date();
   const currentMonthKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
   const activeRows=teacherContributionRows.filter(row=>isMyTeacherContribution(row)&&isActiveTeacherContribution(row));
-  // Use the earliest valid membership or active-fund start anchor. A later
-  // profile registration/migration date must not shorten the dues period.
+  // Assess only the current calendar year. Dues begin in January unless
+  // the member joined later this year; an older start date never carries
+  // previous-year arrears into this card.
   const membershipDateCandidates=[
    teacherRecord?.registration_date,teacherRecord?.joined_at,teacherRecord?.registered_at,teacherRecord?.date_registered,
    profile?.registration_date,profile?.joined_at,profile?.registered_at,profile?.date_registered
@@ -3175,9 +3176,8 @@ async function renderTeacherDashboard(profile,school){
    schoolContext.start_date,schoolContext.startDate
   ];
   const contributionMonthKey=row=>{
-   // Prefer the date that identifies the contribution's covered/paid month.
-   // created_at is only a fallback: imported historical rows can share one
-   // creation timestamp even when their contribution_date spans many months.
+   // Prefer the date identifying the contribution's covered/paid month.
+   // created_at is only a fallback for imported records without a payment date.
    const candidates=[row.contribution_date,row.payment_date,row.date,row.created_at];
    for(const candidate of candidates){
     const monthKey=monthKeyFromDate(candidate);
@@ -3185,26 +3185,28 @@ async function renderTeacherDashboard(profile,school){
    }
    return '';
   };
+  const currentYear=now.getFullYear();
+  const currentYearPrefix=String(currentYear)+'-';
+  const currentYearStartKey=currentYearPrefix+'01';
   const membershipStartMonthKey=membershipDateCandidates.map(monthKeyFromDate).filter(Boolean).sort()[0]||'';
   const activeFundStartMonthKey=fundStartCandidates.map(monthKeyFromDate).filter(Boolean).sort()[0]||'';
-  const explicitAnchors=[membershipStartMonthKey,activeFundStartMonthKey].filter(Boolean).sort();
-  const firstActiveMonth=activeRows.map(contributionMonthKey).filter(Boolean).sort()[0]||'';
-  // If neither configured anchor exists, use the earliest active ledger month.
-  const startMonthKey=explicitAnchors[0]||firstActiveMonth;
-  if(!startMonthKey){
-   setGapState('is-unavailable','Start date unavailable','Membership or active fund start date is not available');
-   return;
-  }
-  if(startMonthKey>currentMonthKey){
-   setGapState('is-up-to-date','Up to date','No monthly dues have fallen due yet');
-   return;
-  }
-  const [startYear,startMonth]=startMonthKey.split('-').map(Number);
-  const expectedMonthsToDate=(now.getFullYear()-startYear)*12+(now.getMonth()+1-startMonth)+1;
-  // Paid remains the distinct-month count across all active, non-reversed rows.
-  const paidMonthKeys=new Set(activeRows.map(contributionMonthKey).filter(Boolean));
-  const paidMonthsCount=paidMonthKeys.size;
-  const missedMonths=Math.max(0,expectedMonthsToDate-paidMonthsCount);
+  const memberStartMonthKey=membershipStartMonthKey||activeFundStartMonthKey;
+  const startMonthKey=memberStartMonthKey&&memberStartMonthKey.startsWith(currentYearPrefix)
+   ?memberStartMonthKey
+   :memberStartMonthKey>currentMonthKey?memberStartMonthKey
+   :currentYearStartKey;
+  const dueStartMonthKey=startMonthKey>currentMonthKey?'':startMonthKey;
+  const currentYearPaidMonthKeys=new Set(activeRows.map(contributionMonthKey).filter(key=>
+   key.startsWith(currentYearPrefix)
+  ));
+  const paidMonthsCount=currentYearPaidMonthKeys.size;
+  const paidDueMonthKeys=new Set([...currentYearPaidMonthKeys].filter(key=>
+   dueStartMonthKey&&key>=dueStartMonthKey&&key<=currentMonthKey
+  ));
+  const expectedMonthsToDate=dueStartMonthKey
+   ?(now.getMonth()+1-Number(dueStartMonthKey.slice(5,7))+1)
+   :0;
+  const missedMonths=Math.max(0,expectedMonthsToDate-paidDueMonthKeys.size);
   const arrears=Math.round(missedMonths*monthlyRate*100)/100;
   const missedHeadline=missedMonths===0?'Up to date':missedMonths===1?'1 month missed':missedMonths+' months missed';
   if(missedMonths===0){
