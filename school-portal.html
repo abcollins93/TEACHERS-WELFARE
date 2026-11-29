@@ -2532,6 +2532,7 @@ function startPostLoginRenderLoader(){const loader=document.getElementById('post
 function finishPostLoginRenderLoader(){const loader=document.getElementById('postLoginRenderLoader');if(!loader)return;loader.hidden=true;loader.setAttribute('aria-busy','false');}
 async function renderTeacherDashboard(profile,school){
  startPostLoginRenderLoader();
+ $('dashboard').classList.remove('hidden');
  window.__welfareCurrentRole='teacher';window.__welfareSetRoleMarker?.('member');window.__welfareSyncSidebarNavigation?.();
  window.__welfareCurrentSchool=school;
  window.__welfareMemberProfileReady=new Promise(resolve=>{window.__welfareResolveMemberProfileReady=resolve;});
