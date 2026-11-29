@@ -3048,9 +3048,10 @@ async function renderTeacherDashboard(profile,school){
  let schoolFundBalance=sfse?null:Number(schoolFundRows?.[0]?.total_fund_balance||0);
  const contributions=personalContributionRpcLoadError?[]:(cs||[]);
  const isActiveMemberPayout=row=>{
+  const amount=Number(row?.amount);
   const status=String(row?.status||row?.transaction_status||row?.reversal_status||'').trim().toLowerCase();
   const reversed=[row?.is_reversed,row?.isReversed,row?.reversed].some(value=>value===true||['true','t','1','yes'].includes(String(value??'').trim().toLowerCase()));
-  return !reversed&&!['reversed','inactive','deleted','cancelled','canceled','void','archived'].includes(status)&&!row?.reversed_at&&!row?.reversedAt;
+  return Number.isFinite(amount)&&amount>0&&!reversed&&!['reversed','inactive','deleted','cancelled','canceled','void','archived'].includes(status)&&!row?.reversed_at&&!row?.reversedAt;
  };
  const payouts=schoolPayoutLoadError?[]:(ps||[]).filter(isActiveMemberPayout);
  const schoolPayoutRows=payouts;
@@ -3059,7 +3060,8 @@ async function renderTeacherDashboard(profile,school){
   if(!row||typeof row!=='object')return false;
   const statuses=[row.status,row.transaction_status,row.reversal_status].map(value=>String(value||'').trim().toLowerCase());
   const reversedFlag=[row.is_reversed,row.isReversed,row.reversed].some(value=>value===true||['true','t','1','yes'].includes(String(value).trim().toLowerCase()));
-  return !statuses.includes('reversed')&&!reversedFlag&&!row.reversed_at&&!row.reversedAt;
+  const amount=Number(row.amount);
+  return Number.isFinite(amount)&&amount>0&&!statuses.includes('reversed')&&!reversedFlag&&!row.reversed_at&&!row.reversedAt;
  };
  const loggedInTeacherStaffId=String(profile.staff_id||profile.staffId||teacherRecord?.staff_id||'').trim().toLowerCase();
  const loggedInTeacherEmail=String(user?.email||profile.email||profile.email_address||'').trim().toLowerCase();
@@ -3285,12 +3287,12 @@ async function renderTeacherDashboard(profile,school){
   }
   if(payoutBody){
    payoutBody.innerHTML=schoolPayoutLoadError
-    ?'<tr><td colspan="6">School-wide payout records could not be loaded. Please try again later.</td></tr>'
+    ?'<tr><td colspan="6">Your personal payout records could not be verified for this school. Please retry or contact your school administrator.</td></tr>'
     :schoolPayoutRows.length?schoolPayoutRows.map(x=>{
       const isReversed=!!x.is_reversed;
-      return '<tr><td>'+escapeHtml(x.reference||'—')+'</td><td class="teacher-dashboard-beneficiary">'+escapeHtml(x.beneficiary||'Former member')+'</td><td>'+escapeHtml(window.displayWelfareReason(x.reason||'Welfare support'))+'</td><td class="teacher-dashboard-payout-amount">'+escapeHtml(cash(x.amount))+'</td><td>'+escapeHtml(date(x.payout_date))+'</td><td><span class="teacher-dashboard-status'+(isReversed?' reversed':'')+'">'+(isReversed?'Reversed':'Disbursed')+'</span></td></tr>';
+      return '<tr><td>'+escapeHtml(x.reference||'—')+'</td><td class="teacher-dashboard-beneficiary">'+escapeHtml(window.__welfareTeacherName||'My record')+'</td><td>'+escapeHtml(window.displayWelfareReason(x.reason||'Welfare support'))+'</td><td class="teacher-dashboard-payout-amount">'+escapeHtml(cash(x.amount))+'</td><td>'+escapeHtml(date(x.date||x.payout_date))+'</td><td><span class="teacher-dashboard-status'+(isReversed?' reversed':'')+'">'+(isReversed?'Reversed':'Disbursed')+'</span></td></tr>';
      }).join('')
-    :'<tr><td colspan="6">No school-wide welfare payouts have been recorded yet.</td></tr>';
+    :'<tr><td colspan="6">No personal welfare payouts have been recorded yet.</td></tr>';
   }
   const contributionState=$('teacherDashboardContributionState'),payoutState=$('teacherDashboardPayoutState');
   if(contributionState)contributionState.textContent=contributionLoadError?'Personal records unavailable':activeTeacherContributionCount()+' active personal record(s)';
@@ -3511,9 +3513,10 @@ async function renderTeacherDashboard(profile,school){
    if(personalContributionsAll.length!==(ownContributions||[]).length)throw new Error('A contribution record did not match your authenticated teacher account. Please contact your school administrator.');
    if(personalPayoutRows.length!==(ownPayouts||[]).length)throw new Error('A payout record did not match your authenticated teacher account. Please contact your school administrator.');
    const personalPayouts=personalPayoutRows.filter(row=>{
+    const amount=Number(row.amount);
     const status=String(row.status||row.transaction_status||row.reversal_status||'').trim().toLowerCase();
     const reversed=[row.is_reversed,row.isReversed,row.reversed].some(value=>value===true||['true','t','1','yes'].includes(String(value??'').trim().toLowerCase()));
-    return !reversed&&!['reversed','inactive','deleted','cancelled','canceled','void','archived'].includes(status)&&!row.reversed_at&&!row.reversedAt;
+    return Number.isFinite(amount)&&amount>0&&!reversed&&!['reversed','inactive','deleted','cancelled','canceled','void','archived'].includes(status)&&!row.reversed_at&&!row.reversedAt;
    }).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.id||'').localeCompare(String(b.id||'')));
    // This RPC intentionally returns only reference, amount, contribution_date and is_reversed.
    // Match the authenticated feed to the base contribution rows using those actual fields;
@@ -3531,12 +3534,12 @@ async function renderTeacherDashboard(profile,school){
     reversedContributionKeys.set(key,(reversedContributionKeys.get(key)||0)+1);
    });
    const personalContributions=personalContributionsAll.filter(row=>{
-    if(row.is_reversed===true||String(row.status||'').trim().toLowerCase()==='reversed')return false;
+    if(!isActiveTeacherContribution(row))return false;
     const key=contributionMatchKey(row),remaining=reversedContributionKeys.get(key)||0;
     if(remaining>0){reversedContributionKeys.set(key,remaining-1);return false;}
     return true;
    });
-   const activePersonalContributionTotal=personalContributionFeed.filter(x=>x.is_reversed!==true).reduce((sum,x)=>sum+Number(x.amount||0),0);
+   const activePersonalContributionTotal=personalContributionFeed.filter(x=>isMyTeacherContribution(x)&&isActiveTeacherContribution(x)).reduce((sum,x)=>sum+Number(x.amount||0),0);
    const schoolWideFundBalance=Number(statementFundRows[0].total_fund_balance||0);
    let teacherStandardMonthlyDues=0;
    const {data:teacherDuesSetting,error:teacherDuesError}=await client.rpc('get_my_teacher_school_standard_dues');
