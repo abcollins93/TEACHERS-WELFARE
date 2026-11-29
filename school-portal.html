@@ -3194,10 +3194,16 @@ async function renderTeacherDashboard(profile,school){
   const firstDueMonth=registrationYear>currentYear?currentMonth+1:registrationYear===currentYear?registrationMonth:1;
   const elapsedMonthsInCurrentYear=Math.max(0,currentMonth-firstDueMonth+1);
   const firstDueMonthKey=currentYearPrefix+String(firstDueMonth).padStart(2,'0');
-  const currentYearPaidMonthKeys=new Set(activeRows.map(contributionMonthKey).filter(key=>
-   key.startsWith(currentYearPrefix)&&key>=firstDueMonthKey&&key<=currentMonthKey
-  ));
-  const paidMonthsCount=currentYearPaidMonthKeys.size;
+  const currentYearMonthlyTotals=new Map();
+  activeRows.forEach(row=>{
+   const key=contributionMonthKey(row),amount=Number(row.amount);
+   if(key.startsWith(currentYearPrefix)&&key>=firstDueMonthKey&&key<=currentMonthKey&&Number.isFinite(amount)&&amount>0){
+    currentYearMonthlyTotals.set(key,(currentYearMonthlyTotals.get(key)||0)+amount);
+   }
+  });
+  // A month counts as paid only when its combined active contributions meet
+  // the school's standard monthly rate; partial entries remain unpaid.
+  const paidMonthsCount=[...currentYearMonthlyTotals.values()].filter(amount=>amount+0.009>=monthlyRate).length;
   const missedMonths=Math.max(0,elapsedMonthsInCurrentYear-paidMonthsCount);
   const arrears=Math.round(missedMonths*monthlyRate*100)/100;
   const missedHeadline=missedMonths===0?'Up to date':missedMonths===1?'1 month missed':missedMonths+' months missed';
@@ -3232,7 +3238,7 @@ async function renderTeacherDashboard(profile,school){
    const ledgerRows=teacherContributionRows.filter(row=>isMyTeacherContribution(row)&&isActiveTeacherContribution(row));
    activeTeacherContributionRows=ledgerRows;
    const yearPaid=ledgerRows.reduce((sum,row)=>{
-    const raw=String(row.payment_date||row.contribution_date||row.date||'').trim();
+    const raw=String(row.contribution_date||row.payment_date||row.date||row.created_at||'').trim();
     const match=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
     const rowYear=match?Number(match[1]):NaN,rowMonth=match?Number(match[2]):NaN;
     const amount=Number(row.amount);
