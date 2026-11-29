@@ -8287,5 +8287,16 @@ body:not(.sidebar-open){overflow-y:visible!important}
 @media(prefers-reduced-motion:reduce){#wfTeacherPanel #teacherOwnProfilePrint{transition:none!important}}
 @media print{#wfTeacherPanel #teacherOwnProfilePrint{display:none!important;visibility:hidden!important}}
 </style>
+
+
+<style id="welfare-admin-hide-member-card-2026-11-29">
+/* The verified membership card is a member self-service feature. The admin
+   role marker is applied to #dashboard before administrator content renders;
+   hide the card itself so it contributes no layout gap. Member rendering and
+   the existing card design remain untouched. */
+#dashboard.welfare-role-admin #teacherDashboardProfile{
+  display:none!important;
+}
+</style>
 </body>
 </html>
