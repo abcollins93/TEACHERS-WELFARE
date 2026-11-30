@@ -6145,7 +6145,6 @@ function bind(){
   const profile=e.target.closest('[data-profile]');if(profile){const t=teachers.find(x=>x.id===Number(profile.dataset.profile));if(t){setRole('t'+t.id);const nav=document.querySelector('.sidebar .navbtn[data-target="teacherProfileViewer"]');nav?.click();}return;}
   const print=e.target.closest('[data-print]');if(print){printProfile(teachers.find(x=>x.id===Number(print.dataset.print)));return;}
   const pdf=e.target.closest('[data-demo-pdf]');if(pdf){exportPdf(pdf.dataset.demoPdf,null,false);return;}
-  const quick=e.target.closest('[data-quick-target]');if(quick){const targetId=quick.dataset.quickTarget;const nav=document.querySelector('.sidebar .navbtn[data-target="'+targetId+'"]');if(nav)nav.click();else $(targetId)?.scrollIntoView({behavior:'smooth'});$('quickActionsMenu').hidden=true;$('quickActionsToggle').setAttribute('aria-expanded','false');return;}
  });
  $('teacherDigitalIdOpen')?.addEventListener('click',()=>{$('teacherDigitalIdModal').hidden=false;});
  $('teacherDigitalIdClose')?.addEventListener('click',()=>{$('teacherDigitalIdModal').hidden=true;});
@@ -6167,7 +6166,6 @@ function init(){
  const conRows=$('demoContributionRows');if(conRows)conRows.innerHTML=contributions.map(p=>'<tr><td>'+esc(p.teacher)+'</td><td>'+esc(p.staff)+'</td><td>'+p.month+' 2026</td><td>'+p.ref+'</td><td>'+cash(p.amount)+'</td><td>'+p.date+'</td></tr>').join('');
  const payRows=$('demoPayoutRows');if(payRows)payRows.innerHTML=payouts.map(p=>'<tr><td>'+p.ref+'</td><td>'+p.member+'</td><td>'+p.reason+'</td><td>'+p.date+'</td><td>'+cash(p.amount)+'</td></tr>').join('');
  bind();setRole('admin');
- const quick=$('quickActionsMenu');if(quick){quick.hidden=true;$('quickActionsToggle').addEventListener('click',()=>{quick.hidden=!quick.hidden;$('quickActionsToggle').setAttribute('aria-expanded',String(!quick.hidden));});}
  window.registerTenantStatementVerification=async()=>({verified:false,demo:true});
  window.__TENANT_DEMO_DATA__={school:SCHOOL,code:CODE,dues:DUES,teachers,contributions,payouts};
 }
