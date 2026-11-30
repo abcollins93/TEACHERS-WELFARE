@@ -2001,7 +2001,162 @@ header.top .navbtn,header.top button,header.top a{color:#fff}
 .tenant-demo-balance-history{overflow-x:auto}
 #tenantDemoToast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#10233F;color:white;padding:11px 16px;border-radius:12px;box-shadow:0 8px 25px #0003;display:none}
 @media(max-width:700px){#tenantDemoCharts{grid-template-columns:1fr}#tenantDemoToolbar .demo-pill{margin-left:0}#tenantDemoRole{width:100%}}
-</style><style id="demo-theme-toggle-contrast">header.top .theme-toggle,header.top #themeToggle,header.top button[aria-label*="theme" i]{border:2px solid #d6a637!important;border-radius:50%!important;color:#f8fafc!important;background:#10233F!important}</style></head><body>
+</style><style id="demo-theme-toggle-contrast">header.top .theme-toggle,header.top #themeToggle,header.top button[aria-label*="theme" i]{border:2px solid #d6a637!important;border-radius:50%!important;color:#f8fafc!important;background:#10233F!important}</style><style id="tenant-demo-real-portal-parity-2026-11-30">
+:root{--navy:#10233f!important;--gold:#d6a637!important}
+header.top{position:fixed!important;top:0!important;left:0!important;right:0!important;z-index:5000!important;min-height:72px!important;padding:10px clamp(12px,2.4vw,28px)!important;background:#10233f!important;border-bottom:2px solid #c6a04a!important;box-shadow:0 5px 18px rgba(3,10,22,.2)!important}
+header.top .top-brand-group{min-width:0!important;gap:12px!important}
+header.top .top-brand-copy{min-width:0!important;display:grid!important;gap:1px!important}
+header.top .top-brand-overline{display:none!important}
+header.top #schoolName{margin:0!important;color:#fff!important;font-size:clamp(.95rem,2vw,1.25rem)!important;line-height:1.2!important;font-weight:900!important}
+header.top #schoolMeta{margin:2px 0 0!important;color:#e6c778!important;font-size:.68rem!important;font-weight:800!important;letter-spacing:.09em!important}
+header.top #sectionPageTitle{display:none!important}
+header.top .top-account-actions{display:flex!important;align-items:center!important;gap:9px!important;flex:0 0 auto!important}
+header.top .quick-actions-toggle,header.top #themeToggle,header.top #tenantDemoRoleToggle{
+ box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:40px!important;min-width:40px!important;max-width:40px!important;height:40px!important;min-height:40px!important;max-height:40px!important;
+ padding:0!important;border:1.5px solid #d6a637!important;border-radius:50%!important;background:#142b4a!important;color:#f1d48b!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 9px rgba(0,0,0,.18)!important;font-size:1rem!important;line-height:1!important
+}
+header.top .quick-actions-toggle span,header.top .quick-actions-chevron{display:none!important}
+header.top .quick-actions-toggle i,header.top #themeToggle i,header.top #tenantDemoRoleToggle i{margin:0!important;color:#f1d48b!important;font-size:1rem!important}
+header.top .quick-actions-wrap,header.top .tenant-demo-role-wrap{position:relative!important;flex:0 0 auto!important}
+#quickActionsMenu,.tenant-demo-role-menu{position:absolute!important;top:calc(100% + 11px)!important;right:0!important;z-index:6100!important;width:min(300px,calc(100vw - 24px))!important;padding:12px!important;border:1px solid rgba(214,166,55,.45)!important;border-radius:15px!important;background:#030a16!important;color:#fff!important;box-shadow:0 18px 42px rgba(0,0,0,.34)!important}
+#quickActionsMenu[hidden],.tenant-demo-role-menu[hidden]{display:none!important}
+#quickActionsMenu button{display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;min-height:42px!important;padding:9px 10px!important;text-align:left!important;background:transparent!important;color:#e7edf6!important;border:0!important;box-shadow:none!important}
+#quickActionsMenu button:hover{background:rgba(214,166,55,.14)!important}
+#quickActionsMenu button i{width:18px!important;color:#e6c778!important}
+.tenant-demo-role-menu strong{display:block!important;color:#f1d48b!important;font-size:.68rem!important;letter-spacing:.13em!important;margin:2px 3px 10px!important}
+.tenant-demo-role-menu label{display:block!important;color:#d8e1ef!important;font-size:.76rem!important;margin:0 3px 7px!important}
+.tenant-demo-role-menu select{width:100%!important;min-width:0!important;background:#0d1d33!important;color:#fff!important;border:1px solid #53647c!important;border-radius:10px!important}
+.tenant-demo-role-menu small{display:block!important;color:#aab8cc!important;font-size:.68rem!important;margin:9px 3px 2px!important}
+header.top #mobileNavToggle{width:39px!important;min-width:39px!important;height:39px!important;min-height:39px!important;padding:0!important;border:1px solid rgba(214,166,55,.6)!important;border-radius:11px!important;background:#173457!important;color:#f1d48b!important}
+body:not(:has(#login:not(.hidden))) main{margin-top:0!important;padding-top:82px!important}
+#dashboard{width:100%!important;max-width:100%!important}
+#dashboard .dash-layout{grid-template-columns: minmax(0,1fr)!important;gap:0!important;max-width:1440px!important;margin:0 auto!important;padding:0 clamp(12px,2vw,24px)!important}
+#dashboard .dash-layout>div{min-width:0!important;width:100%!important}
+#dashboard #schoolOverview{margin:0 0 16px!important;padding:clamp(14px,2vw,22px)!important;border-radius:18px!important}
+#dashboard #schoolOverview .portal-hero{margin-top:0!important}
+#schoolSidebar{position:fixed!important;inset:0 auto 0 0!important;top:0!important;height:100vh!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;width:min(330px,88vw)!important;z-index:6000!important;background:#030a16!important;background-image:none!important;border:0!important;border-right:1px solid rgba(214,166,55,.28)!important;border-radius:0 18px 18px 0!important;padding:20px 14px calc(28px + env(safe-area-inset-bottom))!important;overflow-x:hidden!important;overflow-y:auto!important;transform:translate3d(-105%,0,0)!important;transition:transform .24s ease!important;box-shadow:12px 0 34px rgba(0,0,0,.35)!important}
+#schoolSidebar.is-mobile-open,#schoolSidebar.mobile-open{transform:translate3d(0,0,0)!important}
+#schoolSidebar .sidebar-brand{display:flex!important;align-items:center!important;gap:11px!important;padding:8px 5px 18px!important;border-bottom:1px solid rgba(255,255,255,.12)!important;margin-bottom:15px!important}
+#schoolSidebar .sidebar-brand-mark{display:grid!important;place-items:center!important;flex:0 0 43px!important;width:43px!important;height:43px!important;border-radius:13px!important;background:linear-gradient(145deg,#f4d98b,#c18b24)!important;color:#10233f!important;font-size:1.15rem!important}
+#schoolSidebar .sidebar-brand-copy{min-width:0!important;flex:1!important}
+#schoolSidebar .sidebar-brand-copy strong{display:block!important;color:#fff!important;font-size:.9rem!important;line-height:1.3!important;overflow-wrap:anywhere!important}
+#schoolSidebar .sidebar-brand-copy small{display:block!important;color:#e6c778!important;font-size:.62rem!important;font-weight:850!important;letter-spacing:.1em!important;margin-top:4px!important}
+#schoolSidebar .sidebar-close{display:grid!important;place-items:center!important;flex:0 0 34px!important;width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;border:1px solid rgba(214,166,55,.35)!important;background:#0d1d33!important;color:#f1d48b!important}
+#schoolSidebar .sidebar-section-label{padding:12px 10px 5px!important;color:#aab8cc!important;font-size:.62rem!important;font-weight:900!important;letter-spacing:.15em!important;text-transform:uppercase!important}
+#schoolSidebar .navbtn{display:flex!important;align-items:center!important;width:100%!important;min-height:43px!important;margin:3px 0!important;padding:10px 12px!important;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;color:#d8e1ef!important;text-align:left!important;font-size:.81rem!important;font-weight:750!important}
+#schoolSidebar .navbtn i{flex:0 0 22px!important;width:22px!important;color:#e6c778!important}
+#schoolSidebar .navbtn.active,#schoolSidebar .navbtn:hover{background:rgba(214,166,55,.13)!important;border-color:rgba(214,166,55,.25)!important;color:#fff!important}
+#schoolSidebar .navbtn.active{box-shadow:inset 3px 0 #d6a637!important}
+#schoolSidebar .sidebar-account{position:relative!important;display:flex!important;align-items:center!important;gap:10px!important;margin-top:22px!important;padding:13px 11px!important;border:1px solid rgba(214,166,55,.32)!important;border-radius:13px!important;background:linear-gradient(135deg,rgba(214,166,55,.15),rgba(255,255,255,.035))!important}
+#schoolSidebar .sidebar-account-mark{display:grid!important;place-items:center!important;flex:0 0 34px!important;width:34px!important;height:34px!important;border-radius:10px!important;background:rgba(214,166,55,.18)!important;color:#f1d48b!important}
+#schoolSidebar .sidebar-account-copy strong{display:block!important;color:#fff!important;font-size:.78rem!important}
+#schoolSidebar .sidebar-account-copy small{display:block!important;color:#c2cddd!important;font-size:.65rem!important;overflow-wrap:anywhere!important}
+#mobile-nav-overlay{position:fixed!important;inset:0!important;z-index:5900!important;background:rgba(2,8,18,.66)!important;backdrop-filter:blur(2px)!important;pointer-events:none!important;opacity:0!important;transition:opacity .2s ease!important}
+#mobile-nav-overlay.is-open{pointer-events:auto!important;opacity:1!important}
+#dashboard .grid.dashboard-metrics{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:13px!important;margin:17px 0!important}
+#dashboard .dashboard-metrics .metric{display:flex!important;align-items:center!important;gap:13px!important;min-width:0!important;min-height:108px!important;padding:17px!important;border:1px solid #e6ebf2!important;border-left:5px solid var(--metric-accent,#3b82f6)!important;border-radius:14px!important;background:#fff!important;box-shadow:0 5px 17px rgba(16,35,63,.055)!important}
+#dashboard .dashboard-metrics .metric:nth-child(1){--metric-accent:#2563eb}
+#dashboard .dashboard-metrics .metric:nth-child(2){--metric-accent:#0f9b75}
+#dashboard .dashboard-metrics .metric:nth-child(3){--metric-accent:#d66b8b}
+#dashboard .dashboard-metrics .metric:nth-child(4){--metric-accent:#d6a637}
+#dashboard .dashboard-metrics .metric:nth-child(5){--metric-accent:#0f766e}
+#dashboard .dashboard-metrics .metric:nth-child(6){--metric-accent:#c6a04a}
+#dashboard .dashboard-metrics .metric:nth-child(7){--metric-accent:#64748b}
+#dashboard .dashboard-metrics .metric:nth-child(8){--metric-accent:#7c3aed}
+#dashboard .dashboard-metrics .metric-icon{display:grid!important;place-items:center!important;flex:0 0 42px!important;width:42px!important;height:42px!important;border-radius:12px!important;background:color-mix(in srgb,var(--metric-accent) 12%,white)!important;color:var(--metric-accent)!important;font-size:1.05rem!important}
+#dashboard .dashboard-metrics .metric-content{min-width:0!important}
+#dashboard .dashboard-metrics .metric-label{display:block!important;color:#526174!important;font-size:.68rem!important;font-weight:900!important;letter-spacing:.055em!important;text-transform:uppercase!important}
+#dashboard .dashboard-metrics .metric-content strong{display:block!important;margin-top:5px!important;color:#10233f!important;font-size:clamp(1rem,1.7vw,1.35rem)!important;font-weight:900!important;overflow-wrap:anywhere!important}
+#dashboard .dashboard-metrics .metric-balance{background:#10233f!important;border:1px solid #c6a04a!important;border-left:6px solid #c6a04a!important}
+#dashboard .dashboard-metrics .metric-balance .metric-icon{background:rgba(198,160,74,.17)!important;color:#e6c778!important}
+#dashboard .dashboard-metrics .metric-balance .metric-label{color:#e6c778!important}
+#dashboard .dashboard-metrics .metric-balance .metric-content strong{color:#fff!important}
+#dashboard .dashboard-metrics .metric-balance .metric-note{color:#f1e6c9!important}
+.dark #dashboard .dashboard-metrics .metric:not(.metric-balance){background:#fff!important;color:#10233f!important}
+.dark #dashboard .dashboard-metrics .metric:not(.metric-balance) .metric-label{color:#526174!important}
+.dark #dashboard .dashboard-metrics .metric:not(.metric-balance) .metric-content strong{color:#10233f!important}
+#welfareFinancialCharts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;margin:16px 0 20px!important;min-width:0!important}
+#welfareFinancialCharts .wf-financial-chart-card{min-width:0!important;overflow:hidden!important;padding:17px!important;border:1px solid #e4e9f0!important;border-radius:15px!important;background:#fff!important;color:#10233f!important;box-shadow:0 5px 17px rgba(16,35,63,.05)!important}
+#welfareFinancialCharts .wf-financial-chart-head{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:12px!important;margin-bottom:10px!important}
+#welfareFinancialCharts .wf-financial-chart-head h3{margin:0!important;color:#10233f!important;font-size:.98rem!important;font-weight:900!important}
+#welfareFinancialCharts .wf-financial-chart-head p{margin:4px 0 0!important;color:#64748b!important;font-size:.73rem!important}
+#welfareFinancialCharts .wf-financial-chart-readout{flex:0 0 auto!important;padding:7px 9px!important;border-radius:9px!important;background:#f2f5f8!important;color:#10233f!important;font-size:.74rem!important;font-weight:900!important}
+#welfareFinancialCharts .wf-financial-chart-visual{height:220px!important;min-height:220px!important;max-height:220px!important;overflow:hidden!important}
+#welfareFinancialCharts .wf-financial-chart-scroll{display:block!important;width:100%!important;height:220px!important;overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;touch-action:pan-x pan-y!important;scrollbar-width:thin!important}
+#welfareFinancialCharts .wf-financial-chart-plot{display:block!important;height:220px!important;max-width:none!important}
+#welfareFinancialCharts .wf-financial-chart-legend{display:flex!important;gap:14px!important;align-items:center!important;margin-top:6px!important;color:#64748b!important;font-size:.7rem!important;font-weight:750!important}
+#welfareFinancialCharts .wf-financial-chart-legend span{display:inline-flex!important;align-items:center!important;gap:6px!important}
+#welfareFinancialCharts .wf-financial-chart-legend i{display:inline-block!important;width:8px!important;height:8px!important;border-radius:50%!important}
+#welfareFinancialCharts .demo-chart-member{grid-column:1/-1!important}
+.dark #welfareFinancialCharts .wf-financial-chart-card{background:#1e293b!important;color:#f8fafc!important;border-color:#475569!important}
+.dark #welfareFinancialCharts .wf-financial-chart-head h3{color:#ffe08a!important}
+.dark #welfareFinancialCharts .wf-financial-chart-head p,#welfareFinancialCharts .dark .wf-financial-chart-head p{color:#e2e8f0!important}
+.dark #welfareFinancialCharts .wf-financial-chart-readout{background:#0f172a!important;color:#fff!important}
+.dark #welfareFinancialCharts .wf-financial-chart-plot text{fill:#f8fafc!important}
+#schoolTeachers,#teacherProfileViewer,#wfReportsPanel,#wfAdminContributionPanel,#wfAdminPayoutPanel,#wfAdminPanel,#wfAuditPanel{margin:0 0 18px!important;width:100%!important;min-width:0!important}
+.tenant-demo-page[hidden],.hidden.tenant-demo-page{display:none!important}
+.demo-page-heading{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:14px!important;flex-wrap:wrap!important;margin-bottom:19px!important}
+.demo-page-heading h2{margin:4px 0!important;color:#10233f!important;font-size:1.35rem!important;font-weight:900!important;letter-spacing:-.035em!important}
+.demo-page-heading p{margin:4px 0 0!important;font-size:.82rem!important}
+.demo-print-button{display:inline-flex!important;align-items:center!important;gap:9px!important;background:#10233f!important;color:#fff!important;border:1px solid #c6a04a!important}
+.demo-profile-selector{max-width:540px!important;margin:0 0 17px!important}
+.demo-profile-selector label,#wfReportsPanel label{display:block!important;margin:0 0 7px!important;color:#334155!important;font-size:.75rem!important;font-weight:850!important}
+.demo-member-card{padding:22px!important;border:1px solid #e1e8f0!important;border-radius:17px!important;background:#fff!important;box-shadow:0 7px 22px rgba(16,35,63,.055)!important}
+.demo-member-card-main{display:flex!important;align-items:center!important;gap:18px!important}
+.demo-member-avatar{display:grid!important;place-items:center!important;flex:0 0 88px!important;width:88px!important;height:88px!important;border:3px solid #d6a637!important;border-radius:22px!important;background:linear-gradient(145deg,#10233f,#24466d)!important;color:#f1d48b!important;font-size:1.75rem!important;font-weight:950!important}
+.demo-member-identity{min-width:0!important}
+.demo-member-identity h3{margin:8px 0 3px!important;color:#10233f!important;font-size:1.2rem!important;font-weight:900!important}
+.demo-member-identity p{margin:0 0 5px!important;color:#64748b!important;font-size:.84rem!important}
+.demo-member-identity>strong{color:#10233f!important;font-size:.78rem!important}
+.demo-active-badge{display:inline-flex!important;align-items:center!important;gap:5px!important;padding:5px 9px!important;border:1px solid #b7e5d0!important;border-radius:999px!important;background:#eaf8f0!important;color:#167347!important;font-size:.67rem!important;font-weight:900!important}
+.demo-member-meta{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;margin-top:20px!important;padding-top:16px!important;border-top:1px solid #e7ebf0!important}
+.demo-member-meta>div,.demo-profile-finance>div{display:flex!important;flex-direction:column!important;gap:5px!important;min-width:0!important;padding:12px!important;border:1px solid #e6ebf2!important;border-radius:11px!important;background:#f8fafc!important}
+.demo-member-meta small,.demo-profile-finance small{color:#64748b!important;font-size:.64rem!important;font-weight:900!important;letter-spacing:.07em!important}
+.demo-member-meta strong,.demo-profile-finance strong{color:#10233f!important;font-size:.88rem!important;overflow-wrap:anywhere!important}
+.demo-profile-finance{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;margin-top:14px!important}
+.demo-access-active{display:inline-flex!important;align-items:center!important;gap:7px!important;padding:8px 11px!important;border:1px solid #b7e5d0!important;border-radius:999px!important;background:#eaf8f0!important;color:#167347!important;font-size:.7rem!important;font-weight:900!important}
+.demo-individual-statement{padding:20px!important;border:1px solid #e5eaf1!important;border-left:5px solid #d66b8b!important;border-radius:15px!important;background:#fff!important}
+.demo-individual-statement h3{margin:4px 0 6px!important;color:#10233f!important;font-size:1.05rem!important}
+.demo-individual-statement p,.demo-report-card p{color:#64748b!important;font-size:.8rem!important}
+.demo-individual-statement select{max-width:560px!important;background:#fff!important;color:#10233f!important}
+.demo-report-actions{display:flex!important;flex-wrap:wrap!important;gap:10px!important;margin-top:15px!important}
+.demo-report-actions button{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:45px!important;padding:10px 15px!important;border-radius:10px!important;color:#fff!important;font-size:.78rem!important;font-weight:850!important}
+.demo-download-member{background:#d94678!important;border:1px solid #c52f63!important}
+.demo-share-pdf{background:#0f9b83!important;border:1px solid #0b806e!important}
+.demo-report-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;margin-top:15px!important}
+.demo-report-card{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:10px!important;padding:18px!important;border:1px solid #e5eaf1!important;border-radius:14px!important;background:#fff!important}
+.demo-report-card h3{margin:0!important;color:#10233f!important;font-size:.98rem!important}
+.demo-report-card p{margin:5px 0 0!important}
+.demo-report-icon{display:grid!important;place-items:center!important;width:39px!important;height:39px!important;border-radius:11px!important;background:#f0f4f8!important;color:#b58a24!important}
+.demo-report-card button{margin-top:auto!important;background:#10233f!important;color:#fff!important}
+.demo-admin-summary{display:grid!important;gap:10px!important;padding:18px!important;border:1px solid #e3e9f0!important;border-radius:14px!important;background:#fff!important;color:#10233f!important}
+.demo-admin-summary small{color:#64748b!important}
+#tenantDemoRosterTable{overflow-x:auto!important}
+#tenantDemoRosterTable table{min-width:920px!important;width:100%!important;border-collapse:collapse!important}
+#tenantDemoRosterTable th,#tenantDemoRosterTable td{padding:11px 9px!important;border-bottom:1px solid #e5eaf2!important;font-size:.77rem!important}
+#tenantDemoRosterTable th{background:#f3f6fa!important;color:#334155!important}
+#tenantDemoRosterTable button{margin:2px!important;padding:7px 9px!important;border:1px solid #d6a637!important;border-radius:8px!important;background:#fff!important;color:#10233f!important;font-size:.7rem!important}
+#tenantDemoTicker{position:fixed!important;z-index:1200!important;left:0!important;right:0!important;bottom:0!important;display:flex!important;align-items:center!important;gap:10px!important;min-height:48px!important;padding:6px 12px calc(6px + env(safe-area-inset-bottom))!important;border-top:2px solid #d6a637!important;background:#030a16!important;color:#fff!important;box-shadow:0 -7px 24px rgba(3,10,22,.18)!important}
+.demo-ticker-brand{display:flex!important;align-items:center!important;gap:8px!important;flex:0 0 auto!important;color:#f1d48b!important;font-size:.65rem!important;letter-spacing:.08em!important}
+.demo-ticker-brand i{display:grid!important;place-items:center!important;width:28px!important;height:28px!important;border-radius:9px!important;background:linear-gradient(145deg,#f4d98b,#c18b24)!important;color:#10233f!important}
+.demo-ticker-window{min-width:0!important;flex:1!important;overflow:hidden!important}
+.demo-ticker-track{display:flex!important;align-items:center!important;gap:36px!important;width:max-content!important;white-space:nowrap!important;animation:demoTickerScroll 48s linear infinite!important;color:#e8edf5!important;font-size:.75rem!important}
+.demo-ticker-track span:before{content:"•";color:#e6c778!important;margin-right:10px!important}
+.demo-ticker-track.paused{animation-play-state:paused!important}
+#demoTickerPause{display:grid!important;place-items:center!important;flex:0 0 28px!important;width:28px!important;height:28px!important;min-height:28px!important;padding:0!important;border:1px solid rgba(241,212,139,.5)!important;border-radius:50%!important;background:#10233f!important;color:#f1d48b!important}
+@keyframes demoTickerScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+body{padding-bottom:60px!important}
+.dark .demo-page-heading h2,.dark .demo-member-identity h3,.dark .demo-member-identity>strong,.dark .demo-member-meta strong,.dark .demo-profile-finance strong,.dark .demo-report-card h3{color:#f8fafc!important}
+.dark .demo-member-card,.dark .demo-individual-statement,.dark .demo-report-card,.dark .demo-admin-summary{background:#0b1d3a!important;border-color:#334155!important;color:#e6edf7!important}
+.dark .demo-member-meta>div,.dark .demo-profile-finance>div{background:#10233f!important;border-color:#334155!important}
+.dark .demo-member-meta strong,.dark .demo-profile-finance strong{color:#f8fafc!important}
+.dark .demo-individual-statement select{background:#071328!important;color:#fff!important}
+@media(max-width:950px){#dashboard .grid.dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}#welfareFinancialCharts{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:620px){header.top{min-height:66px!important;padding:8px 10px!important}header.top .top-account-actions{gap:6px!important}header.top .quick-actions-toggle,header.top #themeToggle,header.top #tenantDemoRoleToggle{width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}header.top #mobileNavToggle{width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}body:not(:has(#login:not(.hidden))) main{padding-top:74px!important}#dashboard .dash-layout{padding:0 10px!important}#dashboard .grid.dashboard-metrics{gap:8px!important}#dashboard .dashboard-metrics .metric{min-height:92px!important;padding:11px 9px!important;gap:8px!important}#dashboard .dashboard-metrics .metric-icon{flex-basis:34px!important;width:34px!important;height:34px!important;font-size:.9rem!important}#dashboard .dashboard-metrics .metric-label{font-size:.59rem!important}#dashboard .dashboard-metrics .metric-content strong{font-size:1rem!important}.demo-page-heading{display:block!important}.demo-page-heading>.demo-print-button,.demo-page-heading>.demo-access-active{margin-top:12px!important}.demo-member-card{padding:15px!important}.demo-member-avatar{flex-basis:68px!important;width:68px!important;height:68px!important;border-radius:17px!important}.demo-member-identity h3{font-size:1rem!important}.demo-member-meta{grid-template-columns:1fr 1fr!important}.demo-profile-finance{grid-template-columns:1fr!important}.demo-report-grid{grid-template-columns:1fr!important}.demo-report-actions{display:grid!important;grid-template-columns:1fr!important}.demo-report-actions button{width:100%!important}#tenantDemoTicker{gap:7px!important;padding-left:8px!important;padding-right:8px!important}.demo-ticker-brand b{display:none!important}.demo-ticker-brand i{width:26px!important;height:26px!important}}
+@media(prefers-reduced-motion:reduce){.demo-ticker-track{animation:none!important}}
+</style></head><body>
 <div id="mobile-nav-overlay" aria-hidden="true"></div>
 <div id="page-loader" role="status" aria-live="polite" aria-label="Loading Teachers Welfare Portal" aria-hidden="false">
  <div class="page-loader-card">
@@ -2042,8 +2197,7 @@ header.top .navbtn,header.top button,header.top a{color:#fff}
  </div>
 </header>
 <main>
-<section id="dashboard"><div id="postLoginRenderLoader" class="post-login-render-loader" role="status" aria-live="polite" aria-label="Loading your school workspace" aria-busy="true" hidden><span class="post-login-render-tiles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="post-login-render-label">Preparing your workspace…</span></div><div class="dash-layout"><aside class="sidebar" id="schoolSidebar"><div class="sidebar-brand"><div class="sidebar-brand-mark"><i class="fa-solid fa-graduation-cap"></i></div><div class="sidebar-brand-copy"><strong id="sideSchoolName">School dashboard</strong><small>TEACHERS WELFARE FUND</small></div><button id="sidebarCollapse" class="sidebar-close" type="button" aria-label="Collapse sidebar" aria-expanded="true"><i class="fa-solid fa-xmark"></i></button></div><div class="sidebar-section-label">Main menu</div><button class="navbtn active" data-target="schoolOverview"><i class="fa-solid fa-chart-pie"></i><span>Dashboard</span></button><button class="navbtn" data-target="wfTeacherPanel"><i class="fa-solid fa-user-circle"></i><span>Teacher profile</span></button>
-<button class="navbtn" data-target="teacherProfileViewer"><i class="fa-solid fa-id-card"></i><span>Profile viewer</span></button><button class="navbtn" data-target="schoolTeachers"><i class="fa-solid fa-users"></i><span>Teachers &amp; Members</span></button><button class="navbtn" data-target="wfContributionPanel"><i class="fa-solid fa-money-bill-wave"></i><span>Contributions</span></button><button class="navbtn" data-target="wfPayoutPanel"><i class="fa-solid fa-hand-holding-heart"></i><span>Welfare &amp; Payouts</span></button><button class="navbtn" data-target="wfReportsPanel"><i class="fa-solid fa-file-invoice-dollar"></i><span>Statements &amp; Reports</span></button><div class="sidebar-section-label sidebar-admin-label">Administration</div><button class="navbtn" data-target="wfAdminPanel"><i class="fa-solid fa-user-shield"></i><span>Admin panel</span></button><button class="navbtn" data-target="wfAuditPanel"><i class="fa-solid fa-clipboard-list"></i><span>Audit trail dashboard</span></button><button type="button" class="navbtn" id="sidebarLogout"><i class="fa-solid fa-right-from-bracket"></i><span>Sign out</span></button><div class="sidebar-account"><div class="sidebar-account-mark"><i class="fa-solid fa-user-shield"></i></div><div class="sidebar-account-copy"><strong>School Administrator</strong><small id="sideSchoolCode">Verified school account</small></div></div></aside><div><div class="panel" id="schoolOverview">
+<section id="dashboard"><div id="postLoginRenderLoader" class="post-login-render-loader" role="status" aria-live="polite" aria-label="Loading your school workspace" aria-busy="true" hidden><span class="post-login-render-tiles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="post-login-render-label">Preparing your workspace…</span></div><div class="dash-layout"><aside class="sidebar" id="schoolSidebar"><div class="sidebar-brand"><div class="sidebar-brand-mark"><i class="fa-solid fa-graduation-cap"></i></div><div class="sidebar-brand-copy"><strong id="sideSchoolName">School dashboard</strong><small>TEACHERS WELFARE FUND</small></div><button id="sidebarCollapse" class="sidebar-close" type="button" aria-label="Collapse sidebar" aria-expanded="true"><i class="fa-solid fa-xmark"></i></button></div><div class="sidebar-section-label">Main menu</div><button class="navbtn active" data-target="schoolOverview"><i class="fa-solid fa-chart-pie"></i><span>Dashboard</span></button><button class="navbtn" data-target="teacherProfileViewer"><i class="fa-solid fa-id-card"></i><span>Profile viewer</span></button><button class="navbtn" data-target="schoolTeachers"><i class="fa-solid fa-users"></i><span>Teachers &amp; Members</span></button><button class="navbtn" data-target="wfContributionPanel"><i class="fa-solid fa-money-bill-wave"></i><span>Contributions</span></button><button class="navbtn" data-target="wfPayoutPanel"><i class="fa-solid fa-hand-holding-heart"></i><span>Welfare &amp; Payouts</span></button><button class="navbtn" data-target="wfReportsPanel"><i class="fa-solid fa-file-invoice-dollar"></i><span>Statements &amp; Reports</span></button><div class="sidebar-section-label sidebar-admin-label">Administration</div><button class="navbtn" data-target="wfAdminPanel"><i class="fa-solid fa-user-shield"></i><span>Admin panel</span></button><button class="navbtn" data-target="wfAuditPanel"><i class="fa-solid fa-clipboard-list"></i><span>Audit trail dashboard</span></button><button type="button" class="navbtn" id="sidebarLogout"><i class="fa-solid fa-right-from-bracket"></i><span>Sign out</span></button><div class="sidebar-account"><div class="sidebar-account-mark"><i class="fa-solid fa-user-shield"></i></div><div class="sidebar-account-copy"><strong>School Administrator</strong><small id="sideSchoolCode">Verified school account</small></div></div></aside><div><div class="panel" id="schoolOverview">
 <div id="tenantDemoToolbar" aria-label="Demo role selector">
  <label for="tenantDemoRole">SELECT TEACHER / STAFF PROFILE</label>
  <select id="tenantDemoRole"><option value="admin">School Admin — Demo Model Basic School</option></select>
@@ -5854,18 +6008,95 @@ const names=['Akosua Mensah','Kwame Asare','Ama Boateng','Kofi Owusu','Abena Ose
 const ranks=['Principal Superintendent','Assistant Director II','Senior Superintendent I','Senior Superintendent II','Principal Superintendent','Senior Superintendent I','Pupil Teacher','Assistant Director II','Senior Superintendent II','Principal Superintendent','Senior Superintendent I','Pupil Teacher','Senior Superintendent II','Assistant Director I','Senior Superintendent I'];
 const classes=['Primary 6','Headteacher','Primary 4','JHS 1','Primary 5','Primary 3','KG 2','Primary 2','JHS 2','Primary 6','Primary 1','KG 1','JHS 3','Deputy Headteacher','Primary 4'];
 const missed={3:[4],6:[2,8],10:[7],13:[1,9]};
-const teachers=names.map((name,i)=>({id:i+1,name,staff:'GES/ASH/26/'+String(101+i),rank:ranks[i],role:classes[i],phone:'+233 24 '+String(1000000+i*137).slice(0,6),status:'ACTIVE',missed:missed[i]||[],payments:[]}));
+const teachers=names.map((name,i)=>({id:i+1,name,staff:'GES/ASH/26/'+String(101+i),rank:ranks[i],role:classes[i],phone:'+233 24 '+String(1000000+i*137).slice(0,6),status:'ACTIVE',registration:'2022-'+String((i%9)+1).padStart(2,'0')+'-'+String((i%20)+1).padStart(2,'0'),membership:i===6||i===11?'Pupil Teacher':'Permanent Staff',missed:missed[i]||[],payments:[]}));
 const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-teachers.forEach((t,i)=>months.forEach((m,mi)=>{if(!t.missed.includes(mi+1))t.payments.push({month:m,monthNo:mi+1,year:2026,amount:DUES,ref:'DEMO-'+t.id+'-'+String(mi+1).padStart(2,'0'),date:'2026-'+String(mi+1).padStart(2,'0')+'-05'});}));
+teachers.forEach((t)=>months.forEach((m,mi)=>{if(!t.missed.includes(mi+1))t.payments.push({month:m,monthNo:mi+1,year:2026,amount:DUES,ref:'DEMO-'+t.id+'-'+String(mi+1).padStart(2,'0'),date:'2026-'+String(mi+1).padStart(2,'0')+'-05'});}));
 const payouts=[{date:'2026-03-12',member:'Kwame Asare',reason:'Medical support',amount:450,ref:'PAY-DEMO-001'},{date:'2026-06-18',member:'Ama Boateng',reason:'Bereavement support',amount:600,ref:'PAY-DEMO-002'},{date:'2026-09-08',member:'Kofi Owusu',reason:'Emergency welfare assistance',amount:350,ref:'PAY-DEMO-003'}];
 const $=id=>document.getElementById(id),cash=n=>'GH₵ '+Number(n||0).toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2}),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let active= null, role='admin';
 const contributions=teachers.flatMap(t=>t.payments.map(p=>({...p,teacher:t.name,staff:t.staff})));
 const total=contributions.reduce((a,x)=>a+x.amount,0),paidOut=payouts.reduce((a,x)=>a+x.amount,0),balance=total-paidOut;
-function toast(msg){const el=$('tenantDemoToast');el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',2600);}
+let active=null,role='admin';
+function toast(msg){const el=$('tenantDemoToast');if(!el)return;el.textContent=msg;el.style.display='block';clearTimeout(el._hideTimer);el._hideTimer=setTimeout(()=>el.style.display='none',2800);}
 function set(id,value){const el=$(id);if(el)el.textContent=value;}
-function chart(id,labels,values){const c=$(id);if(!c)return;const ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#dbe3ed';ctx.lineWidth=1;for(let j=0;j<5;j++){let y=20+j*(h-55)/4;ctx.beginPath();ctx.moveTo(42,y);ctx.lineTo(w-15,y);ctx.stroke();}const max=Math.max(...values,1);ctx.fillStyle='#b98a22';const slot=(w-65)/values.length;values.forEach((v,i)=>{const bh=(v/max)*(h-80);ctx.fillRect(48+i*slot,h-35-bh,Math.max(8,slot-8),bh);ctx.fillStyle='#53657d';ctx.font='15px sans-serif';ctx.fillText(labels[i],48+i*slot,h-12);ctx.fillStyle='#b98a22';});}
-function drawCharts(){const monthly=months.map((m,i)=>contributions.filter(p=>p.monthNo===i+1).reduce((a,p)=>a+p.amount,0));chart('tenantDemoContributionChart',months,monthly);chart('tenantDemoPayoutChart',['Mar','Jun','Sep'],[450,600,350]);}
+function makePanel(id,content){const el=document.createElement('section');el.id=id;el.className='panel hidden tenant-demo-page';el.setAttribute('aria-label',id);el.innerHTML=content;return el;}
+function buildShell(){
+ ['tenantDemoToolbar','tenantDemoQuickActions','tenantDemoCharts','tenantDemoProfile','tenantDemoRoster','tenantDemoReports'].forEach(id=>$(id)?.remove());
+ const topActions=document.querySelector('.top-account-actions');
+ const quick=$('quickActionsToggle'),theme=$('themeToggle');
+ if(quick){quick.innerHTML='<i class="fa-solid fa-bolt" aria-hidden="true"></i>';quick.setAttribute('aria-label','Quick actions');quick.title='Quick actions';quick.classList.add('header-circle-control');}
+ if(theme){theme.innerHTML='<i class="fa-solid fa-moon" aria-hidden="true"></i>';theme.setAttribute('aria-label','Toggle light or dark theme');theme.title='Toggle light or dark theme';theme.classList.add('header-circle-control');theme.addEventListener('click',()=>{theme.innerHTML=document.documentElement.classList.contains('dark')?'<i class="fa-solid fa-sun" aria-hidden="true"></i>':'<i class="fa-solid fa-moon" aria-hidden="true"></i>';});}
+ document.querySelector('.top .shield')?.remove();
+ document.querySelector('.top #headerProfile')?.remove();
+ const pageTitle=$('sectionPageTitle');if(pageTitle)pageTitle.hidden=true;
+ if(topActions&&!$('tenantDemoRoleWrap')){
+  const wrap=document.createElement('div');wrap.id='tenantDemoRoleWrap';wrap.className='tenant-demo-role-wrap';
+  wrap.innerHTML='<button type="button" id="tenantDemoRoleToggle" class="header-circle-control" aria-label="Demo role and member switcher" title="Demo role and member switcher" aria-expanded="false"><i class="fa-solid fa-user-graduate" aria-hidden="true"></i></button><div id="tenantDemoRoleMenu" class="tenant-demo-role-menu" hidden><strong>DEMO ROLE SWITCHER</strong><label for="tenantDemoRole">Switch between School Admin and members</label><select id="tenantDemoRole"><option value="admin">School Admin — Demo Model Basic School</option></select><small>Sample records only · No live school data</small></div>';
+  topActions.appendChild(wrap);
+  const sel=$('tenantDemoRole');teachers.forEach(t=>{const o=document.createElement('option');o.value='t'+t.id;o.textContent=t.name+' — '+t.staff;sel.appendChild(o);});
+  $('tenantDemoRoleToggle').addEventListener('click',()=>{const menu=$('tenantDemoRoleMenu');menu.hidden=!menu.hidden;$('tenantDemoRoleToggle').setAttribute('aria-expanded',String(!menu.hidden));});
+  sel.addEventListener('change',()=>{setRole(sel.value);$('tenantDemoRoleMenu').hidden=true;$('tenantDemoRoleToggle').setAttribute('aria-expanded','false');});
+  document.addEventListener('click',e=>{if(!wrap.contains(e.target)){$('tenantDemoRoleMenu').hidden=true;$('tenantDemoRoleToggle').setAttribute('aria-expanded','false');}});
+ }
+ const quickMenu=$('quickActionsMenu');
+ if(quickMenu){
+  quickMenu.innerHTML='<button type="button" data-quick-target="schoolOverview"><i class="fa-solid fa-chart-pie"></i> Dashboard</button><button type="button" data-quick-target="teacherProfileViewer"><i class="fa-solid fa-id-card"></i> Profile viewer</button><button type="button" data-quick-target="schoolTeachers"><i class="fa-solid fa-users"></i> Teachers &amp; Members</button><button type="button" data-quick-target="wfAdminContributionPanel"><i class="fa-solid fa-money-bill-wave"></i> Contributions</button><button type="button" data-quick-target="wfAdminPayoutPanel"><i class="fa-solid fa-hand-holding-heart"></i> Welfare &amp; Payouts</button><button type="button" data-quick-target="wfReportsPanel"><i class="fa-solid fa-file-invoice-dollar"></i> Statements &amp; Reports</button>';
+ }
+ const sidebar=$('schoolSidebar');
+ sidebar?.querySelector('[data-target="wfTeacherPanel"]')?.remove();
+ const adminLabel=sidebar?.querySelector('.sidebar-admin-label');if(adminLabel)adminLabel.textContent='ADMINISTRATION';
+ const logout=$('sidebarLogout');if(logout){logout.querySelector('span').textContent='Sign out';}
+ const sideAccount=sidebar?.querySelector('.sidebar-account-copy strong');if(sideAccount)sideAccount.textContent='School Administrator';
+ const host=$('schoolOverview')?.parentElement;
+ if(!host)return;
+ const profile=makePanel('teacherProfileViewer',
+ '<header class="demo-page-heading"><div><span class="eyebrow">MEMBER RECORD</span><h2>Profile viewer</h2><p class="muted">View a registered teacher or member profile and download a profile statement.</p></div><button type="button" id="demoPrintProfile" class="demo-print-button"><i class="fa-solid fa-print"></i> Print / Download Profile Statement</button></header><div class="demo-profile-selector"><label for="demoProfileSelect">Select teacher</label><select id="demoProfileSelect"></select></div><article class="demo-member-card"><div class="demo-member-card-main"><div id="demoProfileAvatar" class="demo-member-avatar">AM</div><div class="demo-member-identity"><span class="demo-active-badge"><i class="fa-solid fa-circle-check"></i> Active</span><h3 id="demoProfileName">Akosua Mensah</h3><p id="demoProfileRank">Principal Superintendent</p><strong id="demoProfileStaff">GES/ASH/26/101</strong></div></div><div class="demo-member-meta"><div><small>REGISTRATION DATE</small><strong id="demoProfileRegistration">—</strong></div><div><small>MEMBERSHIP TYPE</small><strong id="demoProfileMembership">—</strong></div><div><small>CLASS / ROLE</small><strong id="demoProfileClass">—</strong></div><div><small>CONTACT NUMBER</small><strong id="demoProfilePhone">—</strong></div></div></article><div id="demoProfileFinance" class="demo-profile-finance"></div>');
+ host.appendChild(profile);
+ const reports=makePanel('wfReportsPanel',
+ '<header class="demo-page-heading"><div><span class="eyebrow">OFFICIAL SCHOOL RECORDS</span><h2>Statements &amp; Reports</h2><p class="muted">Generate member statements and school-wide welfare reports.</p></div><span class="demo-access-active"><i class="fa-solid fa-shield-check"></i> Administrator access active</span></header><article class="demo-individual-statement"><div><span class="eyebrow">INDIVIDUAL STATEMENT</span><h3>Member Contribution &amp; Welfare Statement</h3><p>Select a member account to prepare a statement of contributions, welfare payouts and membership details.</p></div><label for="demoStatementMember">Select Member Account</label><select id="demoStatementMember"></select><div class="demo-report-actions"><button type="button" id="demoDownloadStatement" class="demo-download-member"><i class="fa-solid fa-file-pdf"></i> Download Member Statement</button><button type="button" id="demoShareStatement" class="demo-share-pdf"><i class="fa-solid fa-share-nodes"></i> Share PDF</button></div></article><div class="demo-report-grid"><article class="demo-report-card"><div class="demo-report-icon"><i class="fa-solid fa-table-list"></i></div><div><h3>Dues Matrix</h3><p>Monthly dues, paid months and outstanding arrears for all 15 members.</p></div><button type="button" data-demo-pdf="matrix">Download Dues Matrix (PDF)</button></article><article class="demo-report-card"><div class="demo-report-icon"><i class="fa-solid fa-chart-column"></i></div><div><h3>Executive Member Summary</h3><p>School-wide membership, contribution and welfare payout summary.</p></div><button type="button" data-demo-pdf="executive">Download Executive Member Summary</button></article></div>');
+ host.appendChild(reports);
+ const contrib=makePanel('wfAdminContributionPanel','<header class="demo-page-heading"><div><span class="eyebrow">SCHOOL FINANCIAL RECORDS</span><h2>Contributions</h2><p class="muted">2026 contribution entries held in this demo only.</p></div></header><div class="table-wrap"><table><thead><tr><th>Member</th><th>Staff ID</th><th>Month</th><th>Reference</th><th>Amount</th><th>Date paid</th></tr></thead><tbody id="demoContributionRows"></tbody></table></div>');
+ host.appendChild(contrib);
+ const pay=makePanel('wfAdminPayoutPanel','<header class="demo-page-heading"><div><span class="eyebrow">WELFARE FUND</span><h2>Welfare &amp; Payouts</h2><p class="muted">Recorded welfare assistance and fund disbursements.</p></div></header><div class="table-wrap"><table><thead><tr><th>Reference</th><th>Beneficiary</th><th>Reason</th><th>Date</th><th>Amount</th></tr></thead><tbody id="demoPayoutRows"></tbody></table></div>');
+ host.appendChild(pay);
+ const admin=makePanel('wfAdminPanel','<header class="demo-page-heading"><div><span class="eyebrow">SCHOOL ADMINISTRATION</span><h2>Admin panel</h2><p class="muted">Demo settings and school identity.</p></div></header><div class="demo-admin-summary"><strong>Demo Model Basic School</strong><span>School code: DEMO-SCH-01</span><span>Standard monthly dues: GH₵ 50.00</span><span>Registered members: 15</span><small>All displayed activity is stored in this page session only.</small></div>');
+ host.appendChild(admin);
+ const audit=makePanel('wfAuditPanel','<header class="demo-page-heading"><div><span class="eyebrow">SCHOOL ACTIVITY</span><h2>Audit trail dashboard</h2><p class="muted">Illustrative demo events only. No live audit records are accessed.</p></div></header><div class="table-wrap"><table><thead><tr><th>Date</th><th>Activity</th><th>Actor</th><th>Source</th></tr></thead><tbody><tr><td>30 Nov 2026</td><td>Demo workspace opened</td><td>School Administrator</td><td>In-memory preview</td></tr><tr><td>30 Nov 2026</td><td>15 sample member profiles loaded</td><td>School Administrator</td><td>In-memory preview</td></tr></tbody></table></div>');
+ host.appendChild(audit);
+ const schoolTeachers=$('schoolTeachers');if(schoolTeachers){host.appendChild(schoolTeachers);schoolTeachers.classList.remove('hidden');schoolTeachers.innerHTML='<header class="demo-page-heading"><div><span class="eyebrow">SCHOOL REGISTER</span><h2>Teachers &amp; Members</h2><p class="muted">15 fictional active school members. Open Profile viewer or print a member statement.</p></div></header><div id="tenantDemoRosterTable" class="table-wrap"></div>';}
+ const toastNode=$('tenantDemoToast');if(toastNode&&!document.body.contains(toastNode))document.body.appendChild(toastNode);
+ const ticker=document.createElement('aside');ticker.id='tenantDemoTicker';ticker.setAttribute('aria-label','School activity ticker');ticker.innerHTML='<span class="demo-ticker-brand"><i class="fa-solid fa-graduation-cap"></i><b>TEACHERS WELFARE FUND</b></span><div class="demo-ticker-window"><div class="demo-ticker-track" id="demoTickerTrack"><span>15 registered demo members</span><span>Standard monthly dues: GH₵ 50.00</span><span>2026 contributions: '+cash(total)+'</span><span>Recorded welfare payouts: '+cash(paidOut)+'</span><span>Demo data only · No live school records</span></div></div><button type="button" id="demoTickerPause" aria-label="Pause activity ticker"><i class="fa-solid fa-pause"></i></button>';
+ document.body.appendChild(ticker);
+ $('demoTickerPause').addEventListener('click',()=>{const track=$('demoTickerTrack');const paused=track.classList.toggle('paused');$('demoTickerPause').innerHTML=paused?'<i class="fa-solid fa-play"></i>':'<i class="fa-solid fa-pause"></i>';});
+ $('demoProfileSelect').innerHTML=teachers.map(t=>'<option value="'+t.id+'">'+esc(t.name)+' — '+esc(t.staff)+'</option>').join('');
+ $('demoStatementMember').innerHTML=teachers.map(t=>'<option value="'+t.id+'">'+esc(t.name)+' — '+esc(t.staff)+'</option>').join('');
+ const quickWrap=$('quickActionsWrap');quickWrap?.querySelector('#quickActionsToggle')?.setAttribute('aria-expanded','false');
+}
+function svgBarChart(labels,values,kind){
+ const slot=54,width=Math.max(640,labels.length*slot+65),height=220,base=178,top=24,max=Math.max(1,...values),barWidth=Math.min(28,slot-16);
+ let grid='';for(let i=0;i<4;i++){const y=top+i*43;grid+='<line x1="42" y1="'+y+'" x2="'+(width-12)+'" y2="'+y+'" stroke="currentColor" opacity=".12"/>';}
+ let bars='',texts='';values.forEach((v,i)=>{const h=Math.max(v?3:0,(v/max)*125),x=48+i*slot,y=base-h;bars+='<rect x="'+x+'" y="'+y+'" width="'+barWidth+'" height="'+h+'" rx="5" fill="'+(kind==='payout'?'#d66b8b':'#d6a637')+'"><title>'+esc(labels[i])+': '+cash(v)+'</title></rect>';texts+='<text x="'+(x+barWidth/2)+'" y="202" text-anchor="middle" font-size="10" fill="currentColor">'+esc(labels[i])+'</text>';});
+ return '<svg class="wf-financial-chart-plot" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="'+(kind==='payout'?'Payout comparison':'Monthly contribution trend')+'" style="width:'+width+'px"><g>'+grid+bars+texts+'</g></svg>';
+}
+function svgMemberHistory(member){
+ const vals=[];let running=0;months.forEach((m,i)=>{running+=member.payments.filter(p=>p.monthNo===i+1).reduce((a,p)=>a+p.amount,0);vals.push(running);});
+ const width=760,height=220,left=42,right=16,top=25,bottom=178,max=Math.max(DUES, ...vals),step=(width-left-right)/11;
+ const points=vals.map((v,i)=>(left+i*step)+','+(bottom-(v/max)*130)).join(' ');
+ let labels=months.map((m,i)=>'<text x="'+(left+i*step)+'" y="202" text-anchor="middle" font-size="10" fill="currentColor">'+m+'</text>').join('');
+ let grid='';for(let i=0;i<4;i++){const y=top+i*43;grid+='<line x1="'+left+'" y1="'+y+'" x2="'+(width-right)+'" y2="'+y+'" stroke="currentColor" opacity=".12"/>';}
+ return '<svg class="wf-financial-chart-plot" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Cumulative contributions-only fund-balance history" style="width:'+width+'px"><g>'+grid+'<polyline points="'+points+'" fill="none" stroke="#159b83" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+vals.map((v,i)=>'<circle cx="'+(left+i*step)+'" cy="'+(bottom-(v/max)*130)+'" r="4" fill="#159b83"><title>'+months[i]+': '+cash(v)+'</title></circle>').join('')+labels+'</g></svg>';
+}
+function drawCharts(){
+ const target=$('welfareFinancialCharts');if(!target)return;
+ if(role==='member'&&active){
+  target.innerHTML='<article class="wf-financial-chart-card demo-chart-member"><header class="wf-financial-chart-head"><div><h3>Fund-balance history</h3><p>Cumulative contributions only · welfare payouts are not deducted</p></div><strong class="wf-financial-chart-readout">'+cash(active.payments.reduce((a,p)=>a+p.amount,0))+'</strong></header><div class="wf-financial-chart-visual"><div class="wf-financial-chart-scroll">'+svgMemberHistory(active)+'</div></div><div class="wf-financial-chart-legend"><span><i style="background:#159b83"></i> Cumulative member contributions</span></div></article>';
+  return;
+ }
+ const months24=['Jan 25','Feb 25','Mar 25','Apr 25','May 25','Jun 25','Jul 25','Aug 25','Sep 25','Oct 25','Nov 25','Dec 25'].concat(months.map(m=>m+' 26'));
+ const vals=months24.map((m,i)=>i<12?0:contributions.filter(p=>p.monthNo===i-11).reduce((a,p)=>a+p.amount,0));
+ const payoutLabels=payouts.map(p=>p.member.split(' ')[0]);
+ const payoutValues=payouts.map(p=>p.amount);
+ target.innerHTML='<article class="wf-financial-chart-card"><header class="wf-financial-chart-head"><div><h3>Monthly contribution trend</h3><p>24-month view · swipe horizontally to explore</p></div><strong class="wf-financial-chart-readout">'+cash(total)+'</strong></header><div class="wf-financial-chart-visual"><div class="wf-financial-chart-scroll">'+svgBarChart(months24,vals,'contribution')+'</div></div><div class="wf-financial-chart-legend"><span><i style="background:#d6a637"></i> Monthly contributions</span></div></article><article class="wf-financial-chart-card"><header class="wf-financial-chart-head"><div><h3>Payout comparison</h3><p>Recorded welfare disbursements</p></div><strong class="wf-financial-chart-readout">'+cash(paidOut)+'</strong></header><div class="wf-financial-chart-visual"><div class="wf-financial-chart-scroll">'+svgBarChart(payoutLabels,payoutValues,'payout')+'</div></div><div class="wf-financial-chart-legend"><span><i style="background:#d66b8b"></i> Welfare payouts</span></div></article>';
+}
 function updateMetrics(){
  const member=active;
  set('teacherCount',role==='admin'?'15':'1');
@@ -5873,23 +6104,109 @@ function updateMetrics(){
  set('payoutTotal',cash(member?payouts.filter(p=>p.member===member.name).reduce((a,p)=>a+p.amount,0):paidOut));
  set('monthlyContributionTotal',cash(member?member.payments.filter(p=>p.monthNo===11).reduce((a,p)=>a+p.amount,0):contributions.filter(p=>p.monthNo===11).reduce((a,p)=>a+p.amount,0)));
  set('netTotal',cash(member?member.payments.reduce((a,p)=>a+p.amount,0):balance));
- set('standardDuesMetric',cash(DUES));
- set('lastActivity','30 Nov 2026');
- set('adminContributionRecordsCount',String(contributions.length));
+ set('standardDuesMetric',cash(DUES));set('lastActivity','30 Nov 2026');set('adminContributionRecordsCount',String(contributions.length));
  const c=$('adminContributionRecordsMetric');if(c)c.hidden=role!=='admin';
  const tp=$('teacherDashboardProfile');if(tp)tp.hidden=!member;
  const ledgers=$('teacherDashboardLedgers');if(ledgers)ledgers.hidden=!member;
  const p=$('teacherContributionProgress');if(p)p.hidden=!member;
- if(member){set('teacherDashboardName',member.name);set('teacherDashboardRank',member.rank);set('teacherDashboardStaffId',member.staff);set('teacherDashboardPhone',member.phone);set('teacherDashboardClass',member.role);set('teacherDashboardAvatar',member.name.split(' ').map(x=>x[0]).join('').slice(0,2));set('teacherProgressPercent',Math.round(member.payments.length/12*100)+'%');set('teacherProgressFraction',cash(member.payments.length*DUES)+' / '+cash(12*DUES)+' Expected');set('teacherProgressPeriod','January–December 2026');set('teacherProgressPaidMonths',member.payments.length+' of 12 months paid');set('teacherProgressTarget',cash(DUES)+' monthly dues');const progressFill=$('teacherProgressFill');if(progressFill)progressFill.style.width=(member.payments.length/12*100)+'%';set('teacherDashboardContributionState',member.payments.length+' payments recorded');}
+ if(member){
+  set('teacherDashboardName',member.name);set('teacherDashboardRank',member.rank);set('teacherDashboardStaffId',member.staff);set('teacherDashboardPhone',member.phone);set('teacherDashboardClass',member.role);set('teacherDashboardAvatar',member.name.split(' ').map(x=>x[0]).join('').slice(0,2));
+  set('teacherProgressPercent',Math.round(member.payments.length/12*100)+'%');set('teacherProgressFraction',cash(member.payments.length*DUES)+' / '+cash(12*DUES)+' Expected');set('teacherProgressPeriod','January–December 2026');set('teacherProgressPaidMonths',member.payments.length+' of 12 months paid');set('teacherProgressTarget',cash(DUES)+' monthly dues');
+  const fill=$('teacherProgressFill');if(fill)fill.style.width=(member.payments.length/12*100)+'%';set('teacherDashboardContributionState',member.payments.length+' payments recorded');
+  const ownCon=$('teacherDashboardContributionRows');if(ownCon)ownCon.innerHTML=member.payments.map(p=>'<tr><td>'+p.month+' 2026</td><td>'+p.ref+'</td><td>'+cash(p.amount)+'</td><td>'+p.date+'</td><td>PAID</td><td>—</td></tr>').join('');
+  const ownPay=$('teacherDashboardPayoutRows');if(ownPay)ownPay.innerHTML=payouts.filter(x=>x.member===member.name).map(p=>'<tr><td>'+p.ref+'</td><td>'+p.member+'</td><td>'+p.reason+'</td><td>'+cash(p.amount)+'</td><td>'+p.date+'</td><td>—</td></tr>').join('')||'<tr><td colspan="6">No welfare payout recorded for this member.</td></tr>';
+ }
+ drawCharts();
 }
-function roster(){const el=$('tenantDemoRosterTable');if(!el)return;el.innerHTML='<table><thead><tr><th>Staff ID</th><th>Teacher / Member</th><th>GES Rank</th><th>Class / Role</th><th>Phone</th><th>Contribution Status This Year</th><th>Arrears</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+teachers.map(t=>{const due=t.missed.length*DUES;return '<tr><td>'+esc(t.staff)+'</td><td><strong>'+esc(t.name)+'</strong></td><td>'+esc(t.rank)+'</td><td>'+esc(t.role)+'</td><td>'+esc(t.phone)+'</td><td>'+t.payments.length+'/12 months</td><td>'+cash(due)+'</td><td><span style="color:#16804a;font-weight:800">ACTIVE</span></td><td><button data-profile="'+t.id+'">Profile viewer</button><button data-print="'+t.id+'">Print Profile</button></td></tr>';}).join('')+'</tbody></table>';}
-function showProfile(t){active=t;role='member';$('tenantDemoRole').value='t'+t.id;set('dashboardGreeting','• HI, '+t.name.toUpperCase()+'!');set('teacherIdSchoolName',SCHOOL);set('teacherIdName',t.name);set('teacherIdStaffId',t.staff);set('teacherIdRank',t.rank);set('teacherIdPhone',t.phone);set('teacherIdStatus','• ACTIVE');set('teacherIdEmergencyName','School Welfare Administrator');set('teacherIdEmergencyPhone','0202790002');const qr=$('teacherIdQrCode');if(qr){qr.innerHTML='';if(window.QRCode)new QRCode(qr,{text:'DEMO|'+CODE+'|'+t.staff,width:88,height:88});else qr.textContent=t.staff;}updateMetrics();$('schoolOverview').scrollIntoView({behavior:'smooth'});}
-function setRole(v){if(v==='admin'){active=null;role='admin';set('dashboardGreeting','• HI, ADMIN!');}else{const id=Number(v.slice(1));showProfile(teachers.find(t=>t.id===id));}updateMetrics();const charts=$('tenantDemoCharts');if(charts)charts.style.display=role==='admin'?'grid':'none';const rosterEl=$('tenantDemoRoster');if(rosterEl)rosterEl.hidden=role!=='admin';}
-function printProfile(t){const w=window.open('','_blank');if(!w){toast('Allow pop-ups to print the profile.');return;}w.document.write('<!doctype html><html><head><title>Teacher Profile</title><style>body{font:14px Arial;padding:28px;color:#182235}h1{color:#10233F}table{width:100%;border-collapse:collapse}td{padding:9px;border:1px solid #ddd}.watermark{position:fixed;top:42%;left:12%;font-size:42px;color:#e8edf4;transform:rotate(-28deg);z-index:-1}</style></head><body><div class="watermark">DEMO COPY</div><h1>GHANA EDUCATION SERVICE</h1><h2>'+esc(SCHOOL)+'</h2><h3>Teacher Profile</h3><table>'+[['Name',t.name],['Staff ID',t.staff],['Rank',t.rank],['Class / Role',t.role],['Phone',t.phone],['Status','ACTIVE'],['2026 Contributions',t.payments.length+'/12'],['Arrears',cash(t.missed.length*DUES)]].map(x=>'<tr><td>'+x[0]+'</td><td>'+esc(x[1])+'</td></tr>').join('')+'</table><p>DEMO COPY — sample data only</p><script>window.onload=()=>window.print()<\/script></body></html>');w.document.close();}
-function pdf(kind){const title=kind==='matrix'?'School Dues Matrix':kind==='executive'?'Executive Member Summary':'Member Contribution & Welfare Statement';const rows=teachers.map(t=>'<tr><td>'+esc(t.staff)+'</td><td>'+esc(t.name)+'</td><td>'+t.payments.length+'/12</td><td>'+cash(t.payments.length*DUES)+'</td><td>'+cash(t.missed.length*DUES)+'</td></tr>').join('');const html='<div style="font-family:Arial;padding:24px;color:#182235;position:relative"><div style="position:absolute;top:38%;left:15%;font-size:48px;color:#edf0f4;transform:rotate(-28deg);z-index:0">DEMO COPY</div><h2 style="text-align:center;color:#10233F">GHANA EDUCATION SERVICE</h2><h3 style="text-align:center">'+esc(SCHOOL)+'</h3><h2>'+title+'</h2><p>School Code: '+CODE+' | Standard Monthly Dues: '+cash(DUES)+' | Registered Members: 15</p><table style="width:100%;border-collapse:collapse;font-size:10px"><thead><tr><th>Staff ID</th><th>Name</th><th>Paid Months</th><th>Contributions</th><th>Arrears</th></tr></thead><tbody>'+rows+'</tbody></table><p>DEMO COPY — generated from in-memory sample records only.</p></div>';if(window.html2pdf){window.html2pdf().set({margin:10,filename:title.replace(/ /g,'-')+'-DEMO.pdf',image:{type:'jpeg',quality:.96},html2canvas:{scale:2},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}}).from(html).save().then(()=>toast('Demo PDF generated.'));}else{const w=window.open('','_blank');w.document.write(html);w.print();}}
-function bind(){const sel=$('tenantDemoRole');teachers.forEach(t=>{const o=document.createElement('option');o.value='t'+t.id;o.textContent=t.name+' — '+t.staff;sel.appendChild(o);});sel.addEventListener('change',()=>setRole(sel.value));document.addEventListener('click',e=>{const p=e.target.closest('[data-profile]');if(p){const t=teachers.find(x=>x.id===Number(p.dataset.profile));showProfile(t);return;}const pr=e.target.closest('[data-print]');if(pr){printProfile(teachers.find(x=>x.id===Number(pr.dataset.print)));return;}const nav=e.target.closest('[data-demo-target]');if(nav){const target=$(nav.dataset.demoTarget);target?.scrollIntoView({behavior:'smooth'});return;}const pdfBtn=e.target.closest('[data-demo-pdf]');if(pdfBtn)pdf(pdfBtn.dataset.demoPdf);});$('teacherDigitalIdOpen')?.addEventListener('click',()=>{$('teacherDigitalIdModal').hidden=false;});$('teacherDigitalIdClose')?.addEventListener('click',()=>{$('teacherDigitalIdModal').hidden=true;});$('teacherDigitalIdFlipButton')?.addEventListener('click',()=>{$('teacherDigitalIdFlip')?.classList.toggle('is-flipped');});$('teacherDigitalIdDownload')?.addEventListener('click',async()=>{const card=$('teacherDigitalIdFront');if(!window.html2canvas||!card){toast('Card image export library is unavailable.');return;}try{const canvas=await html2canvas(card,{scale:2,useCORS:true,backgroundColor:null});const a=document.createElement('a');a.download='membership-card-'+(active?.staff||'demo-admin')+'.png';a.href=canvas.toDataURL('image/png');a.click();set('teacherDigitalIdNotice','Membership card image downloaded.');}catch(err){set('teacherDigitalIdNotice','Image export failed. Please retry.');}});$('sidebarLogout')?.addEventListener('click',()=>setRole('admin'));}
-function init(){const login=$('login');if(login)login.remove();$('dashboard')?.classList.remove('hidden');$('page-loader')?.remove();set('sideSchoolName',SCHOOL);set('sideSchoolCode',CODE);set('tenantFooterSchool',SCHOOL);set('loginSchoolName',SCHOOL);set('codeLabel',CODE);const desc=$('schoolDescription');if(desc)desc.textContent='Demo tenant workspace · Sample records only · No live school data';const badge=$('sidebarLogout');if(badge){badge.querySelector('span').textContent='Return to School Admin';}roster();drawCharts();bind();const con=$('teacherContributions');if(con){con.hidden=false;con.innerHTML='<table><thead><tr><th>MEMBER</th><th>MONTH</th><th>REFERENCE</th><th>AMOUNT</th><th>DATE</th></tr></thead><tbody>'+contributions.map(p=>'<tr><td>'+esc(p.teacher)+'</td><td>'+p.month+' 2026</td><td>'+p.ref+'</td><td>'+cash(p.amount)+'</td><td>'+p.date+'</td></tr>').join('')+'</tbody></table>';}const pay=$('teacherPayouts');if(pay){pay.hidden=false;pay.innerHTML='<table><thead><tr><th>REFERENCE</th><th>MEMBER</th><th>REASON</th><th>DATE</th><th>AMOUNT</th></tr></thead><tbody>'+payouts.map(p=>'<tr><td>'+p.ref+'</td><td>'+p.member+'</td><td>'+p.reason+'</td><td>'+p.date+'</td><td>'+cash(p.amount)+'</td></tr>').join('')+'</tbody></table>';}setRole('admin');const quick=$('quickActionsMenu');if(quick){const b=document.createElement('button');b.innerHTML='<i class="fa-solid fa-gear"></i> Admin Settings';b.dataset.quickTarget='tenantDemoToolbar';quick.appendChild(b);}window.registerTenantStatementVerification=async()=>({verified:false,demo:true});window.__TENANT_DEMO_DATA__={school:SCHOOL,code:CODE,dues:DUES,teachers,contributions,payouts};}
+function renderProfile(t){
+ if(!t)return;
+ set('demoProfileAvatar',t.name.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase());set('demoProfileName',t.name);set('demoProfileRank',t.rank);set('demoProfileStaff',t.staff);set('demoProfileRegistration',t.registration);set('demoProfileMembership',t.membership);set('demoProfileClass',t.role);set('demoProfilePhone',t.phone);
+ const finance=$('demoProfileFinance');if(finance)finance.innerHTML='<div><small>2026 CONTRIBUTIONS</small><strong>'+cash(t.payments.reduce((a,p)=>a+p.amount,0))+'</strong></div><div><small>OUTSTANDING ARREARS</small><strong>'+cash(t.missed.length*DUES)+'</strong></div><div><small>MONTHS PAID</small><strong>'+t.payments.length+' / 12</strong></div>';
+}
+function roster(){
+ const el=$('tenantDemoRosterTable');if(!el)return;
+ el.innerHTML='<table><thead><tr><th>Staff ID</th><th>Teacher / Member</th><th>GES Rank</th><th>Class / Role</th><th>Phone</th><th>2026 Contribution Status</th><th>Arrears</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+teachers.map(t=>'<tr><td>'+esc(t.staff)+'</td><td><strong>'+esc(t.name)+'</strong></td><td>'+esc(t.rank)+'</td><td>'+esc(t.role)+'</td><td>'+esc(t.phone)+'</td><td>'+t.payments.length+'/12 months</td><td>'+cash(t.missed.length*DUES)+'</td><td><span class="demo-active-badge">ACTIVE</span></td><td><button data-profile="'+t.id+'">Profile viewer</button><button data-print="'+t.id+'">Print Profile</button></td></tr>').join('')+'</tbody></table>';
+}
+function setRole(v){
+ if(v==='admin'){active=null;role='admin';set('dashboardGreeting','• HI, ADMIN!');}
+ else{const id=Number(String(v).replace(/^t/,''));active=teachers.find(t=>t.id===id)||teachers[0];role='member';set('dashboardGreeting','• HI, '+active.name.toUpperCase()+'!');}
+ window.__welfareCurrentRole=role==='admin'?'admin':'teacher';
+ const toggle=$('tenantDemoRoleToggle');if(toggle){toggle.innerHTML=role==='admin'?'<i class="fa-solid fa-user-shield"></i>':'<i class="fa-solid fa-user-graduate"></i>';toggle.title=role==='admin'?'School Admin demo role':'Member demo role';}
+ const sideRole=document.querySelector('.sidebar-account-copy strong');if(sideRole)sideRole.textContent=role==='admin'?'School Administrator':'Teacher / Member';
+ const sideMark=document.querySelector('.sidebar-account-mark i');if(sideMark)sideMark.className=role==='admin'?'fa-solid fa-user-shield':'fa-solid fa-user';
+ if($('tenantDemoRole'))$('tenantDemoRole').value=role==='admin'?'admin':'t'+active.id;
+ if($('demoProfileSelect'))$('demoProfileSelect').value=String((active||teachers[0]).id);
+ if($('demoStatementMember'))$('demoStatementMember').value=String((active||teachers[0]).id);
+ renderProfile(active||teachers[0]);updateMetrics();
+ const rosterPage=$('schoolTeachers');if(rosterPage)rosterPage.classList.toggle('member-view',role!=='admin');
+}
+function printProfile(t){
+ if(!t)return;
+ const w=window.open('','_blank');if(!w){toast('Allow pop-ups to print the profile.');return;}
+ w.document.write('<!doctype html><html><head><title>Member Profile Statement</title><style>body{font:14px Arial;padding:28px;color:#182235}h1,h2{color:#10233F}.watermark{position:fixed;top:42%;left:12%;font-size:42px;color:#e8edf4;transform:rotate(-28deg);z-index:-1}table{width:100%;border-collapse:collapse}td{padding:10px;border:1px solid #ddd}small{color:#64748b;font-weight:bold}</style></head><body><div class="watermark">DEMO COPY</div><h1>GHANA EDUCATION SERVICE</h1><h2>'+esc(SCHOOL)+'</h2><h2>Member Profile Statement</h2><table>'+[['Member name',t.name],['Membership status','ACTIVE'],['GES rank',t.rank],['Staff ID',t.staff],['Registration date',t.registration],['Membership type',t.membership],['Class / role',t.role],['Phone',t.phone],['2026 contributions',cash(t.payments.length*DUES)],['Outstanding arrears',cash(t.missed.length*DUES)]].map(x=>'<tr><td>'+x[0]+'</td><td>'+esc(x[1])+'</td></tr>').join('')+'</table><p>DEMO COPY — sample data only.</p><script>window.onload=()=>window.print()<\/script></body></html>');
+ w.document.close();
+}
+function reportHtml(title,member){
+ const selected=member?[member]:teachers;
+ const rows=selected.map(t=>'<tr><td>'+esc(t.staff)+'</td><td>'+esc(t.name)+'</td><td>'+t.payments.length+'/12</td><td>'+cash(t.payments.length*DUES)+'</td><td>'+cash(t.missed.length*DUES)+'</td></tr>').join('');
+ const payoutsFor=member?payouts.filter(p=>p.member===member.name):payouts;
+ const payoutRows=payoutsFor.map(p=>'<tr><td>'+esc(p.ref)+'</td><td>'+esc(p.member)+'</td><td>'+esc(p.reason)+'</td><td>'+p.date+'</td><td>'+cash(p.amount)+'</td></tr>').join('')||'<tr><td colspan="5">No payouts recorded.</td></tr>';
+ return '<div style="font-family:Arial,sans-serif;padding:22px;color:#172b49;position:relative;background:#fff"><div style="position:absolute;top:40%;left:16%;font-size:48px;color:#eef1f5;transform:rotate(-28deg);z-index:0">DEMO COPY</div><div style="position:relative;z-index:1"><h2 style="text-align:center;color:#10233F;margin-bottom:4px">GHANA EDUCATION SERVICE</h2><h3 style="text-align:center;margin-top:0">'+esc(SCHOOL)+'</h3><p style="text-align:center;color:#8a6415;font-weight:bold">TEACHERS WELFARE FUND · '+CODE+'</p><hr><h2>'+esc(title)+'</h2><p>Standard monthly dues: '+cash(DUES)+' · '+(member?'Member: '+esc(member.name):'Registered members: 15')+'</p><h3>Contribution summary</h3><table style="width:100%;border-collapse:collapse;font-size:10px"><thead><tr><th>Staff ID</th><th>Member</th><th>Paid months</th><th>Contributions</th><th>Arrears</th></tr></thead><tbody>'+rows+'</tbody></table><h3 style="margin-top:20px">Welfare payouts</h3><table style="width:100%;border-collapse:collapse;font-size:10px"><thead><tr><th>Reference</th><th>Beneficiary</th><th>Reason</th><th>Date</th><th>Amount</th></tr></thead><tbody>'+payoutRows+'</tbody></table><p style="margin-top:22px;font-size:10px;color:#64748b">DEMO COPY — generated from in-memory sample records only. Not an official school statement.</p></div></div>';
+}
+async function exportPdf(kind,member,share){
+ const title=kind==='matrix'?'School Dues Matrix':kind==='executive'?'Executive Member Summary':'Member Contribution & Welfare Statement';
+ const content=reportHtml(title,member);
+ const filename=(member?member.name.replace(/\s+/g,'-')+'-':'')+title.replace(/\s+/g,'-')+'-DEMO.pdf';
+ if(!window.html2pdf){const w=window.open('','_blank');if(!w){toast('Allow pop-ups to print this report.');return;}w.document.write(content);w.document.close();w.print();return;}
+ const opts={margin:9,filename,image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:kind==='statement'?'portrait':'landscape'}};
+ try{
+  const worker=window.html2pdf().set(opts).from(content);
+  if(share){
+   const blob=await worker.outputPdf('blob');
+   const file=new File([blob],filename,{type:'application/pdf'});
+   if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({title,files:[file]});toast('Statement shared.');}
+   else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);toast('Sharing is unavailable here; the PDF was downloaded.');}
+  }else{await worker.save();toast('PDF generated from demo records.');}
+ }catch(error){toast('PDF export could not be completed. Please retry.');console.warn('[Demo PDF]',error);}
+}
+function bind(){
+ $('demoProfileSelect').addEventListener('change',()=>{const t=teachers.find(x=>x.id===Number($('demoProfileSelect').value));renderProfile(t);});
+ $('demoStatementMember').addEventListener('change',()=>{const t=teachers.find(x=>x.id===Number($('demoStatementMember').value));if(t)active=t;});
+ $('demoPrintProfile').addEventListener('click',()=>printProfile(teachers.find(t=>t.id===Number($('demoProfileSelect').value))));
+ $('demoDownloadStatement').addEventListener('click',()=>exportPdf('statement',teachers.find(t=>t.id===Number($('demoStatementMember').value)),false));
+ $('demoShareStatement').addEventListener('click',()=>exportPdf('statement',teachers.find(t=>t.id===Number($('demoStatementMember').value)),true));
+ document.addEventListener('click',e=>{
+  const profile=e.target.closest('[data-profile]');if(profile){const t=teachers.find(x=>x.id===Number(profile.dataset.profile));if(t){setRole('t'+t.id);const nav=document.querySelector('.sidebar .navbtn[data-target="teacherProfileViewer"]');nav?.click();}return;}
+  const print=e.target.closest('[data-print]');if(print){printProfile(teachers.find(x=>x.id===Number(print.dataset.print)));return;}
+  const pdf=e.target.closest('[data-demo-pdf]');if(pdf){exportPdf(pdf.dataset.demoPdf,null,false);return;}
+  const quick=e.target.closest('[data-quick-target]');if(quick){const targetId=quick.dataset.quickTarget;const nav=document.querySelector('.sidebar .navbtn[data-target="'+targetId+'"]');if(nav)nav.click();else $(targetId)?.scrollIntoView({behavior:'smooth'});$('quickActionsMenu').hidden=true;$('quickActionsToggle').setAttribute('aria-expanded','false');return;}
+ });
+ $('teacherDigitalIdOpen')?.addEventListener('click',()=>{$('teacherDigitalIdModal').hidden=false;});
+ $('teacherDigitalIdClose')?.addEventListener('click',()=>{$('teacherDigitalIdModal').hidden=true;});
+ $('teacherDigitalIdFlipButton')?.addEventListener('click',()=>{$('teacherDigitalIdFlip')?.classList.toggle('is-flipped');});
+ $('teacherDigitalIdDownload')?.addEventListener('click',async()=>{
+  const card=$('teacherDigitalIdFront');if(!window.html2canvas||!card){toast('Card image export library is unavailable.');return;}
+  try{const canvas=await html2canvas(card,{scale:2,useCORS:true,backgroundColor:null});const a=document.createElement('a');a.download='membership-card-'+(active?.staff||'demo-admin')+'.png';a.href=canvas.toDataURL('image/png');a.click();set('teacherDigitalIdNotice','Membership card image downloaded.');}
+  catch(err){set('teacherDigitalIdNotice','Image export failed. Please retry.');}
+ });
+ $('sidebarLogout')?.addEventListener('click',()=>setRole('admin'));
+}
+function init(){
+ const login=$('login');if(login)login.remove();$('dashboard')?.classList.remove('hidden');$('page-loader')?.remove();
+ set('sideSchoolName',SCHOOL);set('sideSchoolCode',CODE);set('schoolName',SCHOOL);set('schoolMeta',CODE);set('brand',SCHOOL);set('tenantFooterSchool',SCHOOL);set('loginSchoolName',SCHOOL);set('codeLabel',CODE);
+ const desc=$('schoolDescription');if(desc)desc.textContent='Demo tenant workspace · Sample records only · No live school data';
+ buildShell();roster();
+ const con=$('teacherContributions');if(con){con.hidden=false;con.innerHTML='<table><thead><tr><th>MEMBER</th><th>MONTH</th><th>REFERENCE</th><th>AMOUNT</th><th>DATE</th></tr></thead><tbody>'+contributions.map(p=>'<tr><td>'+esc(p.teacher)+'</td><td>'+p.month+' 2026</td><td>'+p.ref+'</td><td>'+cash(p.amount)+'</td><td>'+p.date+'</td></tr>').join('')+'</tbody></table>';}
+ const pay=$('teacherPayouts');if(pay){pay.hidden=false;pay.innerHTML='<table><thead><tr><th>REFERENCE</th><th>MEMBER</th><th>REASON</th><th>DATE</th><th>AMOUNT</th></tr></thead><tbody>'+payouts.map(p=>'<tr><td>'+p.ref+'</td><td>'+p.member+'</td><td>'+p.reason+'</td><td>'+p.date+'</td><td>'+cash(p.amount)+'</td></tr>').join('')+'</tbody></table>';}
+ const conRows=$('demoContributionRows');if(conRows)conRows.innerHTML=contributions.map(p=>'<tr><td>'+esc(p.teacher)+'</td><td>'+esc(p.staff)+'</td><td>'+p.month+' 2026</td><td>'+p.ref+'</td><td>'+cash(p.amount)+'</td><td>'+p.date+'</td></tr>').join('');
+ const payRows=$('demoPayoutRows');if(payRows)payRows.innerHTML=payouts.map(p=>'<tr><td>'+p.ref+'</td><td>'+p.member+'</td><td>'+p.reason+'</td><td>'+p.date+'</td><td>'+cash(p.amount)+'</td></tr>').join('');
+ bind();setRole('admin');
+ const quick=$('quickActionsMenu');if(quick){quick.hidden=true;$('quickActionsToggle').addEventListener('click',()=>{quick.hidden=!quick.hidden;$('quickActionsToggle').setAttribute('aria-expanded',String(!quick.hidden));});}
+ window.registerTenantStatementVerification=async()=>({verified:false,demo:true});
+ window.__TENANT_DEMO_DATA__={school:SCHOOL,code:CODE,dues:DUES,teachers,contributions,payouts};
+}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script></body>
+</html></body>
 </html>
