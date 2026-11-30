@@ -2198,39 +2198,6 @@ body{padding-bottom:60px!important}
 </header>
 <main>
 <section id="dashboard"><div id="postLoginRenderLoader" class="post-login-render-loader" role="status" aria-live="polite" aria-label="Loading your school workspace" aria-busy="true" hidden><span class="post-login-render-tiles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="post-login-render-label">Preparing your workspace…</span></div><div class="dash-layout"><aside class="sidebar" id="schoolSidebar"><div class="sidebar-brand"><div class="sidebar-brand-mark"><i class="fa-solid fa-graduation-cap"></i></div><div class="sidebar-brand-copy"><strong id="sideSchoolName">School dashboard</strong><small>TEACHERS WELFARE FUND</small></div><button id="sidebarCollapse" class="sidebar-close" type="button" aria-label="Collapse sidebar" aria-expanded="true"><i class="fa-solid fa-xmark"></i></button></div><div class="sidebar-section-label">Main menu</div><button class="navbtn active" data-target="schoolOverview"><i class="fa-solid fa-chart-pie"></i><span>Dashboard</span></button><button class="navbtn" data-target="teacherProfileViewer"><i class="fa-solid fa-id-card"></i><span>Profile viewer</span></button><button class="navbtn" data-target="schoolTeachers"><i class="fa-solid fa-users"></i><span>Teachers &amp; Members</span></button><button class="navbtn" data-target="wfContributionPanel"><i class="fa-solid fa-money-bill-wave"></i><span>Contributions</span></button><button class="navbtn" data-target="wfPayoutPanel"><i class="fa-solid fa-hand-holding-heart"></i><span>Welfare &amp; Payouts</span></button><button class="navbtn" data-target="wfReportsPanel"><i class="fa-solid fa-file-invoice-dollar"></i><span>Statements &amp; Reports</span></button><div class="sidebar-section-label sidebar-admin-label">Administration</div><button class="navbtn" data-target="wfAdminPanel"><i class="fa-solid fa-user-shield"></i><span>Admin panel</span></button><button class="navbtn" data-target="wfAuditPanel"><i class="fa-solid fa-clipboard-list"></i><span>Audit trail dashboard</span></button><button type="button" class="navbtn" id="sidebarLogout"><i class="fa-solid fa-right-from-bracket"></i><span>Sign out</span></button><div class="sidebar-account"><div class="sidebar-account-mark"><i class="fa-solid fa-user-shield"></i></div><div class="sidebar-account-copy"><strong>School Administrator</strong><small id="sideSchoolCode">Verified school account</small></div></div></aside><div><div class="panel" id="schoolOverview">
-<div id="tenantDemoToolbar" aria-label="Demo role selector">
- <label for="tenantDemoRole">SELECT TEACHER / STAFF PROFILE</label>
- <select id="tenantDemoRole"><option value="admin">School Admin — Demo Model Basic School</option></select>
- <span id="tenantDemoHint">All activity uses local in-memory sample data. No sign-in or database connection.</span>
- <span class="demo-pill">INTERACTIVE DEMO</span>
-</div>
-<h2 class="tenant-demo-section-title">QUICK ACTIONS</h2><div id="tenantDemoQuickActions" aria-label="Quick actions">
- <button data-demo-target="schoolTeachers"><i class="fa-solid fa-users"></i> Teachers &amp; Members</button>
- <button data-demo-target="wfContributionPanel"><i class="fa-solid fa-coins"></i> Contributions</button>
- <button data-demo-target="wfPayoutPanel"><i class="fa-solid fa-hand-holding-heart"></i> Welfare &amp; Payouts</button>
- <button data-demo-target="tenantDemoReports"><i class="fa-solid fa-file-pdf"></i> Statements &amp; Reports</button>
- <button data-demo-target="tenantDemoToolbar"><i class="fa-solid fa-gear"></i> Admin Settings</button>
-</div>
-<div id="tenantDemoCharts">
- <article><h3>Monthly contribution trend</h3><canvas id="tenantDemoContributionChart" width="900" height="300"></canvas></article>
- <article><h3>Payout comparison</h3><canvas id="tenantDemoPayoutChart" width="900" height="300"></canvas></article>
-</div>
-<div id="tenantDemoProfile" class="panel" hidden></div>
-<div id="tenantDemoRoster" class="panel">
- <h2>Teachers &amp; Members</h2><p class="muted">15 active school members · Profile viewer and print profile are available for each member.</p>
- <div id="tenantDemoRosterTable"></div>
-</div>
-<div id="tenantDemoReports" class="panel">
- <h2>Statements &amp; Reports</h2>
- <div class="muted">A4 print-ready and watermarked demo reports. Sample records only.</div>
- <div class="tenant-demo-actions">
-  <button data-demo-pdf="statement">Member Contribution &amp; Welfare Statement</button>
-  <button data-demo-pdf="matrix">Download Dues Matrix (PDF)</button>
-  <button data-demo-pdf="executive">Executive Member Summary</button>
- </div>
-</div>
-<div id="tenantDemoToast" role="status"></div>
-
 <div class="portal-hero"><div class="dashboard-welcome-greeting"><span id="dashboardGreeting">HI, ADMIN!</span></div><div class="portal-hero-badge"><i class="fa-solid fa-shield-heart"></i> OFFICIAL WELFARE HUB</div><h1>Empowering Our Educators Through Solidarity</h1><p id="schoolDescription">Providing mutual financial support, social welfare benefits, and transparent monthly record-keeping for this school.</p></div>
 
 <section id="teacherDashboardProfile" class="teacher-dashboard-profile" hidden aria-label="Your teacher profile">
@@ -6039,7 +6006,7 @@ function buildShell(){
  }
  const quickMenu=$('quickActionsMenu');
  if(quickMenu){
-  quickMenu.innerHTML='<button type="button" data-quick-target="schoolOverview"><i class="fa-solid fa-chart-pie"></i> Dashboard</button><button type="button" data-quick-target="teacherProfileViewer"><i class="fa-solid fa-id-card"></i> Profile viewer</button><button type="button" data-quick-target="schoolTeachers"><i class="fa-solid fa-users"></i> Teachers &amp; Members</button><button type="button" data-quick-target="wfAdminContributionPanel"><i class="fa-solid fa-money-bill-wave"></i> Contributions</button><button type="button" data-quick-target="wfAdminPayoutPanel"><i class="fa-solid fa-hand-holding-heart"></i> Welfare &amp; Payouts</button><button type="button" data-quick-target="wfReportsPanel"><i class="fa-solid fa-file-invoice-dollar"></i> Statements &amp; Reports</button>';
+  quickMenu.innerHTML='<button type="button" data-quick-target="schoolOverview"><i class="fa-solid fa-chart-pie"></i> Dashboard</button><button type="button" data-quick-target="teacherProfileViewer"><i class="fa-solid fa-id-card"></i> Profile viewer</button><button type="button" data-quick-target="schoolTeachers"><i class="fa-solid fa-users"></i> Teachers &amp; Members</button><button type="button" data-quick-target="wfContributionPanel"><i class="fa-solid fa-money-bill-wave"></i> Contributions</button><button type="button" data-quick-target="wfPayoutPanel"><i class="fa-solid fa-hand-holding-heart"></i> Welfare &amp; Payouts</button><button type="button" data-quick-target="wfReportsPanel"><i class="fa-solid fa-file-invoice-dollar"></i> Statements &amp; Reports</button>';
  }
  const sidebar=$('schoolSidebar');
  sidebar?.querySelector('[data-target="wfTeacherPanel"]')?.remove();
@@ -6062,8 +6029,8 @@ function buildShell(){
  host.appendChild(admin);
  const audit=makePanel('wfAuditPanel','<header class="demo-page-heading"><div><span class="eyebrow">SCHOOL ACTIVITY</span><h2>Audit trail dashboard</h2><p class="muted">Illustrative demo events only. No live audit records are accessed.</p></div></header><div class="table-wrap"><table><thead><tr><th>Date</th><th>Activity</th><th>Actor</th><th>Source</th></tr></thead><tbody><tr><td>30 Nov 2026</td><td>Demo workspace opened</td><td>School Administrator</td><td>In-memory preview</td></tr><tr><td>30 Nov 2026</td><td>15 sample member profiles loaded</td><td>School Administrator</td><td>In-memory preview</td></tr></tbody></table></div>');
  host.appendChild(audit);
- const schoolTeachers=$('schoolTeachers');if(schoolTeachers){host.appendChild(schoolTeachers);schoolTeachers.classList.remove('hidden');schoolTeachers.innerHTML='<header class="demo-page-heading"><div><span class="eyebrow">SCHOOL REGISTER</span><h2>Teachers &amp; Members</h2><p class="muted">15 fictional active school members. Open Profile viewer or print a member statement.</p></div></header><div id="tenantDemoRosterTable" class="table-wrap"></div>';}
- const toastNode=$('tenantDemoToast');if(toastNode&&!document.body.contains(toastNode))document.body.appendChild(toastNode);
+ const schoolTeachers=$('schoolTeachers');if(schoolTeachers){host.appendChild(schoolTeachers);schoolTeachers.classList.add('hidden');schoolTeachers.innerHTML='<header class="demo-page-heading"><div><span class="eyebrow">SCHOOL REGISTER</span><h2>Teachers &amp; Members</h2><p class="muted">15 fictional active school members. Open Profile viewer or print a member statement.</p></div></header><div id="tenantDemoRosterTable" class="table-wrap"></div>';}
+ let toastNode=$('tenantDemoToast');if(!toastNode){toastNode=document.createElement('div');toastNode.id='tenantDemoToast';toastNode.setAttribute('role','status');document.body.appendChild(toastNode);}
  const ticker=document.createElement('aside');ticker.id='tenantDemoTicker';ticker.setAttribute('aria-label','School activity ticker');ticker.innerHTML='<span class="demo-ticker-brand"><i class="fa-solid fa-graduation-cap"></i><b>TEACHERS WELFARE FUND</b></span><div class="demo-ticker-window"><div class="demo-ticker-track" id="demoTickerTrack"><span>15 registered demo members</span><span>Standard monthly dues: GH₵ 50.00</span><span>2026 contributions: '+cash(total)+'</span><span>Recorded welfare payouts: '+cash(paidOut)+'</span><span>Demo data only · No live school records</span></div></div><button type="button" id="demoTickerPause" aria-label="Pause activity ticker"><i class="fa-solid fa-pause"></i></button>';
  document.body.appendChild(ticker);
  const tickerTrack=$('demoTickerTrack');if(tickerTrack)tickerTrack.innerHTML+=tickerTrack.innerHTML;
