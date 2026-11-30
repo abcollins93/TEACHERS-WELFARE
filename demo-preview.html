@@ -138,7 +138,7 @@ const people=[
 const initials=n=>n.split(' ').slice(0,2).map(x=>x[0]).join('').toUpperCase();
 const members=people.map((p,i)=>({id:i+1,name:p[0],staff:p[1],rank:p[2],role:p[3],phone:p[4],paid:p[5],last:p[6],status:'ACTIVE',code:'DMB-'+String(i+1).padStart(3,'0')}));
 let contributions=[];
-members.forEach(m=>{for(let k=0;k<m.paid;k++){contributions.push({id:contributions.length+1,memberId:m.id,month:MONTHS[k],monthNo:k+1,date:'2026-'+String(k+1).padStart(2,'0')+'-'+String(4+(m.id%17)).padStart(2,'0'),amount:DUES,channel:['Mobile Money','Bank Transfer','Cash'][m.id%3],ref:'DMB26-'+String(m.id).padStart(3,'0')+'-'+String(k+1).padStart(2,'0)',status:'PAID'});}});
+members.forEach(m=>{for(let k=0;k<m.paid;k++){contributions.push({id:contributions.length+1,memberId:m.id,month:MONTHS[k],monthNo:k+1,date:'2026-'+String(k+1).padStart(2,'0')+'-'+String(4+(m.id%17)).padStart(2,'0'),amount:DUES,channel:['Mobile Money','Bank Transfer','Cash'][m.id%3],ref:'DMB26-'+String(m.id).padStart(3,'0')+'-'+String(k+1).padStart(2,'0'),status:'PAID'});}});
 let payouts=[
 {id:1,memberId:3,type:'Medical support',desc:'Support towards hospital and medication expenses',date:'2026-03-18',amount:450,ref:'WEL-2026-001'},
 {id:2,memberId:8,type:'Bereavement condolence',desc:'Condolence support to the family',date:'2026-06-09',amount:300,ref:'WEL-2026-002'},
