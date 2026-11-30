@@ -512,65 +512,6 @@ body {
 
 <body class="bg-slate-100/90 text-slate-800 dark:bg-[#030a16] dark:text-slate-100 pb-16 selection:bg-amber-400 selection:text-slate-950">
 
-
-
-<style id="admin-profile-teacher-style-parity">
-/* Match admin profile cards to the teacher profile's 5px accent, rounded edge,
-   compact spacing and elevated surface treatment. Presentation only. */
-#section-profile .profile-accent-card{
-  box-sizing:border-box!important;
-  border-top:5px solid var(--profile-accent)!important;
-  border-top-left-radius:18px!important;
-  border-top-right-radius:18px!important;
-  padding:22px!important;
-  box-shadow:0 8px 26px rgba(11,29,58,.045)!important;
-  overflow:hidden;
-  background-clip:padding-box!important;
-  transition:box-shadow .2s ease,transform .2s ease!important;
-}
-#section-profile .profile-accent-card::before{
-  height:5px!important;
-  border-radius:18px 18px 0 0!important;
-}
-#section-profile .profile-accent-green{--profile-accent:#22a06b!important}
-#section-profile .profile-accent-blue{--profile-accent:#3b82f6!important}
-#section-profile .profile-accent-gold{--profile-accent:#d6a637!important}
-#section-profile .profile-accent-purple{--profile-accent:#8b5cf6!important}
-#section-profile .profile-accent-card:hover,
-#section-profile .profile-accent-card:focus-within{
-  box-shadow:0 16px 36px rgba(11,29,58,.09)!important;
-}
-.dark #section-profile .profile-accent-card{
-  box-shadow:0 12px 32px rgba(0,0,0,.22)!important;
-}
-@media(max-width:640px){
-  #section-profile .profile-accent-card{
-    border-top-left-radius:17px!important;
-    border-top-right-radius:17px!important;
-    padding:18px!important;
-  }
-  #section-profile .profile-accent-card::before{
-    border-top-left-radius:17px!important;
-    border-top-right-radius:17px!important;
-  }
-}
-@media(prefers-reduced-motion:reduce){
-  #section-profile .profile-accent-card{transition:none!important}
-}
-</style>
-
-<script>
-(function(){const mem={};const store={getItem:k=>k in mem?mem[k]:null,setItem:(k,v)=>mem[k]=String(v),removeItem:k=>delete mem[k],clear:()=>Object.keys(mem).forEach(k=>delete mem[k])};try{Object.defineProperty(window,'localStorage',{configurable:true,value:store})}catch(e){}
-document.addEventListener('DOMContentLoaded',()=>{const main=document.getElementById('mainWrapper');if(!main)return;const bar=document.createElement('div');bar.id='demoModeSwitcher';bar.className='no-print';bar.innerHTML='<div class="flex flex-wrap items-center gap-2 rounded-2xl border border-amber-300/40 bg-white/95 dark:bg-[#071328] px-3 py-2 shadow-lg"><b class="text-[10px] uppercase tracking-widest text-amber-700 dark:text-amber-300">DEMO VIEW</b><button id="demoAdminMode" class="rounded-full bg-[#10233F] px-3 py-2 text-[11px] font-extrabold text-white">School Admin</button><select id="demoTeacherMode" class="min-w-0 flex-1 rounded-full border border-slate-300 bg-white px-3 py-2 text-[11px] font-bold text-slate-800 dark:bg-slate-900 dark:text-white"><option value="">Choose teacher / member…</option></select><span class="text-[10px] font-bold text-slate-500">DEMO-SCH-01 · GH₵50.00 · 15 members</span></div>';main.insertBefore(bar,main.firstChild);const sel=bar.querySelector('select');sel.innerHTML+=[...welfareData.teachers].map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join('');bar.querySelector('#demoAdminMode').onclick=()=>{loggedInTeacherId=null;adminLoggedIn=true;showSection('dashboard')};sel.onchange=()=>{if(!sel.value)return;loggedInTeacherId=Number(sel.value);selectedTeacherId=loggedInTeacherId;adminLoggedIn=false;showSection('profile',null,true)}})})();
-</script></body>';
-        return;
-    }
-    const target = new URL('school-portal.html', window.location.href);
-    target.searchParams.set('school', requestedCode);
-    window.location.replace(target.href);
-})();</script>
-
-
 <!-- =========================================================
      LOGIN GATEWAY MODAL
 ========================================================= -->
@@ -2472,8 +2413,7 @@ const PROFILE_SCHOOL_DEFAULTS = Object.freeze({
 
 // Cloud Data Loader replacing local storage persistence with Supabase
 async function loadCloudData(){
-const people=[
-["Collins Adarkwa Baiden","STF-2026-001","Principal Superintendent","Class 6","0241000001"],["Ama Serwaa Mensah","STF-2026-002","Assistant Director II","Class 5","0241000002"],["Kwame Owusu Boateng","STF-2026-003","Senior Superintendent I","JHS 1","0241000003"],["Akosua Nyarko","STF-2026-004","Principal Superintendent","Class 4","0241000004"],["Yaw Asare","STF-2026-005","Senior Superintendent II","Class 6","0241000005"],["Abena Osei","STF-2026-006","Superintendent I","Class 3","0241000006"],["Kofi Appiah","STF-2026-007","Assistant Headmaster","JHS 2","0241000007"],["Efua Antwi","STF-2026-008","Principal Superintendent","Class 2","0241000008"],["Daniel Agyeman","STF-2026-009","Senior Superintendent I","Class 5","0241000009"],["Mavis Addo","STF-2026-010","Superintendent II","Class 1","0241000010"],["Josephine Frimpong","STF-2026-011","Assistant Director I","Class 6","0241000011"],["Samuel Kwarteng","STF-2026-012","Principal Superintendent","JHS 1","0241000012"],["Linda Asante","STF-2026-013","Pupil Teacher","Class 4","0241000013"],["Peter Tetteh","STF-2026-014","Senior Superintendent II","Class 2","0241000014"],["Mercy Antwiwaa","STF-2026-015","Pupil Teacher","Class 5","0241000015"]];
+const people=[["Collins Adarkwa Baiden","STF-2026-001","Principal Superintendent","Class 6","0241000001"],["Ama Serwaa Mensah","STF-2026-002","Assistant Director II","Class 5","0241000002"],["Kwame Owusu Boateng","STF-2026-003","Senior Superintendent I","JHS 1","0241000003"],["Akosua Nyarko","STF-2026-004","Principal Superintendent","Class 4","0241000004"],["Yaw Asare","STF-2026-005","Senior Superintendent II","Class 6","0241000005"],["Abena Osei","STF-2026-006","Superintendent I","Class 3","0241000006"],["Kofi Appiah","STF-2026-007","Assistant Headmaster","JHS 2","0241000007"],["Efua Antwi","STF-2026-008","Principal Superintendent","Class 2","0241000008"],["Daniel Agyeman","STF-2026-009","Senior Superintendent I","Class 5","0241000009"],["Mavis Addo","STF-2026-010","Superintendent II","Class 1","0241000010"],["Josephine Frimpong","STF-2026-011","Assistant Director I","Class 6","0241000011"],["Samuel Kwarteng","STF-2026-012","Principal Superintendent","JHS 1","0241000012"],["Linda Asante","STF-2026-013","Pupil Teacher","Class 4","0241000013"],["Peter Tetteh","STF-2026-014","Senior Superintendent II","Class 2","0241000014"],["Mercy Antwiwaa","STF-2026-015","Pupil Teacher","Class 5","0241000015"]];
 const missed={3:[4],6:[2,8],9:[7],13:[5,10]};
 welfareData.teachers=people.map((p,i)=>({id:i+1,staffId:p[1],name:p[0],rank:p[2],className:p[3],phone:p[4],passport:"",is_active:true,status:"ACTIVE",registrationDate:"2026-01-05",membershipType:"GES Teaching Staff",schoolName:"Demo Model Basic School",district:"Kwabre East Municipal",region:"Ashanti Region",employer:"Ghana Education Service (GES)",payments:Array.from({length:11},(_,j)=>j+1).filter(n=>!(missed[i+1]||[]).includes(n)).map(n=>({date:"2026-"+String(n).padStart(2,"0")+"-25",amount:50,reference:"DEMO-"+String(i+1).padStart(3,"0")+"-"+String(n).padStart(2,"0")})),payouts:[]}));
 welfareData.teachers[1].payouts.push({date:"2026-03-12",amount:350,reason:"Medical support",reference:"DEMO-WEL-001"});
@@ -5634,5 +5574,6 @@ body.welfare-mobile-scroll-locked{position:fixed!important;left:0!important;righ
 <script id="measure-welfare-fixed-header-clearance">
 (()=>{const root=document.documentElement,header=document.getElementById('portalFixedHeader');if(!header)return;const measure=()=>{const height=Math.max(0,Math.ceil(header.getBoundingClientRect().height||80));root.style.setProperty('--welfare-header-clearance',height+'px');};measure();if('ResizeObserver'in window){const observer=new ResizeObserver(measure);observer.observe(header);}window.addEventListener('resize',measure,{passive:true});})();
 </script>
-</body>
+<script>(function(){const mem={};const store={getItem:k=>k in mem?mem[k]:null,setItem:(k,v)=>mem[k]=String(v),removeItem:k=>delete mem[k],clear:()=>Object.keys(mem).forEach(k=>delete mem[k])};try{Object.defineProperty(window,'localStorage',{configurable:true,value:store})}catch(e){}
+document.addEventListener('DOMContentLoaded',()=>{adminLoggedIn=true;loggedInTeacherId=null;document.getElementById('loginGatewayModal')?.classList.add('hidden');const main=document.getElementById('mainWrapper');if(!main)return;const bar=document.createElement('div');bar.id='demoModeSwitcher';bar.className='no-print';bar.innerHTML='<div class="flex flex-wrap items-center gap-2 rounded-2xl border border-amber-300/40 bg-white/95 dark:bg-[#071328] px-3 py-2 shadow-lg"><b class="text-[10px] uppercase tracking-widest text-amber-700 dark:text-amber-300">DEMO VIEW</b><button id="demoAdminMode" class="rounded-full bg-[#10233F] px-3 py-2 text-[11px] font-extrabold text-white">School Admin</button><select id="demoTeacherMode" class="min-w-0 flex-1 rounded-full border border-slate-300 bg-white px-3 py-2 text-[11px] font-bold text-slate-800 dark:bg-slate-900 dark:text-white"><option value="">Choose teacher / member…</option></select><span class="text-[10px] font-bold text-slate-500">DEMO-SCH-01 · GH₵50.00 · 15 members</span></div>';main.insertBefore(bar,main.firstChild);const sel=bar.querySelector('select');sel.innerHTML+=[...welfareData.teachers].map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join('');bar.querySelector('#demoAdminMode').onclick=()=>{loggedInTeacherId=null;adminLoggedIn=true;showSection('dashboard',null,true)};sel.onchange=()=>{if(!sel.value)return;loggedInTeacherId=Number(sel.value);selectedTeacherId=loggedInTeacherId;adminLoggedIn=false;showSection('profile',null,true)}});})();</script></body>
 </html>
