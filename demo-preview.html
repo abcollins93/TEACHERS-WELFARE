@@ -2053,7 +2053,7 @@ body:not(:has(#login:not(.hidden))) main{margin-top:0!important;padding-top:82px
 #schoolSidebar .sidebar-account-mark{display:grid!important;place-items:center!important;flex:0 0 34px!important;width:34px!important;height:34px!important;border-radius:10px!important;background:rgba(214,166,55,.18)!important;color:#f1d48b!important}
 #schoolSidebar .sidebar-account-copy strong{display:block!important;color:#fff!important;font-size:.78rem!important}
 #schoolSidebar .sidebar-account-copy small{display:block!important;color:#c2cddd!important;font-size:.65rem!important;overflow-wrap:anywhere!important}
-#mobile-nav-overlay{position:fixed!important;inset:0!important;z-index:5900!important;background:rgba(2,8,18,.66)!important;backdrop-filter:blur(2px)!important;pointer-events:none!important;opacity:0!important;transition:opacity .2s ease!important}
+#mobile-nav-overlay{display:block!important;position:fixed!important;inset:0!important;z-index:5900!important;background:rgba(2,8,18,.66)!important;backdrop-filter:blur(2px)!important;pointer-events:none!important;opacity:0!important;transition:opacity .2s ease!important}
 #mobile-nav-overlay.is-open{pointer-events:auto!important;opacity:1!important}
 #dashboard .grid.dashboard-metrics{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:13px!important;margin:17px 0!important}
 #dashboard .dashboard-metrics .metric{display:flex!important;align-items:center!important;gap:13px!important;min-width:0!important;min-height:108px!important;padding:17px!important;border:1px solid #e6ebf2!important;border-left:5px solid var(--metric-accent,#3b82f6)!important;border-radius:14px!important;background:#fff!important;box-shadow:0 5px 17px rgba(16,35,63,.055)!important}
@@ -6066,6 +6066,7 @@ function buildShell(){
  const toastNode=$('tenantDemoToast');if(toastNode&&!document.body.contains(toastNode))document.body.appendChild(toastNode);
  const ticker=document.createElement('aside');ticker.id='tenantDemoTicker';ticker.setAttribute('aria-label','School activity ticker');ticker.innerHTML='<span class="demo-ticker-brand"><i class="fa-solid fa-graduation-cap"></i><b>TEACHERS WELFARE FUND</b></span><div class="demo-ticker-window"><div class="demo-ticker-track" id="demoTickerTrack"><span>15 registered demo members</span><span>Standard monthly dues: GH₵ 50.00</span><span>2026 contributions: '+cash(total)+'</span><span>Recorded welfare payouts: '+cash(paidOut)+'</span><span>Demo data only · No live school records</span></div></div><button type="button" id="demoTickerPause" aria-label="Pause activity ticker"><i class="fa-solid fa-pause"></i></button>';
  document.body.appendChild(ticker);
+ const tickerTrack=$('demoTickerTrack');if(tickerTrack)tickerTrack.innerHTML+=tickerTrack.innerHTML;
  $('demoTickerPause').addEventListener('click',()=>{const track=$('demoTickerTrack');const paused=track.classList.toggle('paused');$('demoTickerPause').innerHTML=paused?'<i class="fa-solid fa-play"></i>':'<i class="fa-solid fa-pause"></i>';});
  $('demoProfileSelect').innerHTML=teachers.map(t=>'<option value="'+t.id+'">'+esc(t.name)+' — '+esc(t.staff)+'</option>').join('');
  $('demoStatementMember').innerHTML=teachers.map(t=>'<option value="'+t.id+'">'+esc(t.name)+' — '+esc(t.staff)+'</option>').join('');
