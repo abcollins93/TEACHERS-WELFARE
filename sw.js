@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_VERSION='twf-pwa-shell-v96-startup-scroll-runtime-polish';
+const CACHE_VERSION='twf-pwa-shell-v97-welcome-toast-quick-dismiss';
 const STATEMENT_CACHE='twf-cached-statements-v1';
 const NETWORK_TIMEOUT_MS=8000;
 const STATIC_TIMEOUT_MS=6500;
