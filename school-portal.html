@@ -3141,9 +3141,8 @@ async function renderTeacherDashboard(profile,school){
   // Annual status always covers the complete January–December calendar year,
   // independent of the member's registration date.
   const annualMonths=12;
-  // Count only active, non-reversed personal contributions in eligible months
-  // of this calendar year. Earlier years, pre-registration months and future
-  // dated entries cannot reduce the member's current-year arrears.
+  // Count active, non-reversed personal contributions across all 12 months
+  // of this calendar year, regardless of registration date or current month.
   const contributionMonthKey=row=>{
    const candidates=[row.contribution_date,row.payment_date,row.date,row.created_at];
    for(const candidate of candidates){
