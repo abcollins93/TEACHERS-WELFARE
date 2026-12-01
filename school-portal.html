@@ -3137,19 +3137,10 @@ async function renderTeacherDashboard(profile,school){
   const now=new Date();
   const currentYear=now.getFullYear();
   const currentMonthNumber=now.getMonth()+1;
-  const currentMonthKey=currentYear+'-'+String(currentMonthNumber).padStart(2,'0');
   const activeRows=teacherContributionRows.filter(row=>isMyTeacherContribution(row)&&isActiveTeacherContribution(row));
-  // Dues begin in the member's registration month when registration occurred
-  // during this calendar year; earlier registrations start in January.
-  const registrationRaw=teacherRecord?.registration_date||profile?.registration_date||profile?.registered_at||profile?.created_at||'';
-  const registrationMatch=String(registrationRaw).trim().match(/^(\d{4})-(\d{1,2})/);
-  const registrationYear=registrationMatch?Number(registrationMatch[1]):NaN;
-  const registrationMonth=registrationMatch?Number(registrationMatch[2]):NaN;
-  const firstEligibleMonth=Number.isInteger(registrationYear)&&registrationYear>currentYear
-   ?currentMonthNumber+1
-   :registrationYear===currentYear&&Number.isInteger(registrationMonth)&&registrationMonth>=1&&registrationMonth<=12
-    ?registrationMonth:1;
-  const elapsedMonthsInCurrentYear=Math.max(0,currentMonthNumber-firstEligibleMonth+1);
+  // Annual status always covers the complete January–December calendar year,
+  // independent of the member's registration date.
+  const annualMonths=12;
   // Count only active, non-reversed personal contributions in eligible months
   // of this calendar year. Earlier years, pre-registration months and future
   // dated entries cannot reduce the member's current-year arrears.
@@ -3163,12 +3154,12 @@ async function renderTeacherDashboard(profile,school){
   };
   const currentYearPrefix=String(currentYear)+'-';
   const currentYearPaidMonthKeys=new Set(activeRows.map(contributionMonthKey).filter(key=>{
-   if(!key.startsWith(currentYearPrefix)||key>currentMonthKey)return false;
+   if(!key.startsWith(currentYearPrefix))return false;
    const month=Number(key.slice(5,7));
-   return Number.isInteger(month)&&month>=firstEligibleMonth&&month<=currentMonthNumber;
+   return Number.isInteger(month)&&month>=1&&month<=12;
   }));
   const paidMonthsCount=currentYearPaidMonthKeys.size;
-  const missedMonths=Math.max(0,elapsedMonthsInCurrentYear-paidMonthsCount);
+  const missedMonths=Math.max(0,annualMonths-paidMonthsCount);
   const arrears=Math.round(missedMonths*monthlyRate*100)/100;
   const missedHeadline=missedMonths===0?'Up to date':missedMonths===1?'1 month missed':missedMonths+' months missed';
   if(missedMonths===0){
@@ -3185,50 +3176,43 @@ async function renderTeacherDashboard(profile,school){
   const now=new Date();
   const currentYear=now.getFullYear();
   const currentMonthNumber=now.getMonth()+1;
-  const registrationRaw=teacherRecord?.registration_date||profile?.registration_date||profile?.registered_at||profile?.created_at||'';
-  const registrationMatch=String(registrationRaw).trim().match(/^(\d{4})-(\d{1,2})/);
-  const registrationYear=registrationMatch?Number(registrationMatch[1]):NaN;
-  const registrationMonth=registrationMatch?Number(registrationMatch[2]):NaN;
-  const firstEligibleMonth=Number.isInteger(registrationYear)&&registrationYear>currentYear
-   ?currentMonthNumber+1
-   :registrationYear===currentYear&&Number.isInteger(registrationMonth)&&registrationMonth>=1&&registrationMonth<=12
-    ?registrationMonth:1;
-  const elapsedMonths=Math.max(0,currentMonthNumber-firstEligibleMonth+1);
-  const monthlyDues=Number(teacherStandardDues||window.schoolSettings?.monthly_dues||20);
-  const safeMonthlyDues=Number.isFinite(monthlyDues)&&monthlyDues>0?monthlyDues:20;
+  const elapsedMonths=currentMonthNumber;
+  const monthlyDues=Number(teacherStandardDues??window.schoolSettings?.monthly_dues??20);
+  const safeMonthlyDues=Number.isFinite(monthlyDues)&&monthlyDues>=0?monthlyDues:20;
+  const expected=12*safeMonthlyDues;
   const calculateProgress=()=>{
    const ledgerRows=teacherContributionRows.filter(row=>isMyTeacherContribution(row)&&isActiveTeacherContribution(row));
    activeTeacherContributionRows=ledgerRows;
    const yearPaid=ledgerRows.reduce((sum,row)=>{
     const raw=String(row.payment_date||row.contribution_date||row.date||'').trim();
-    const match=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const match=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
     const rowYear=match?Number(match[1]):NaN,rowMonth=match?Number(match[2]):NaN;
-    return Number.isFinite(rowYear)&&rowYear===currentYear&&rowMonth>=firstEligibleMonth&&rowMonth<=currentMonthNumber
+    return Number.isFinite(rowYear)&&rowYear===currentYear&&rowMonth>=1&&rowMonth<=12
      ?sum+Math.max(0,Number(row.amount)||0):sum;
    },0);
    return {yearPaid,ledgerRows};
   };
   const {yearPaid}=calculateProgress();
-  const expected=safeMonthlyDues*elapsedMonths;
   const ratio=expected>0?yearPaid/expected:0;
-  const percent=Number.isFinite(ratio)?Math.round(ratio*100):0;
+  const cappedRatio=Math.min(1,Math.max(0,Number.isFinite(ratio)?ratio:0));
+  const percent=Math.round(cappedRatio*100);
   const fill=$('teacherProgressFill'),bar=$('teacherProgressBar');
   card.classList.remove('is-on-track','is-complete');
-  if(ratio>=1)card.classList.add('is-complete');else if(ratio>.70)card.classList.add('is-on-track');
-  if(fill)fill.style.width=Math.min(100,Math.max(0,ratio*100))+'%';
-  if(bar){bar.setAttribute('aria-valuenow',String(Math.min(100,Math.max(0,percent))));bar.setAttribute('aria-valuetext',percent+' percent of expected contributions');}
+  if(expected>0&&yearPaid>=expected)card.classList.add('is-complete');else if(cappedRatio>.70)card.classList.add('is-on-track');
+  if(fill)fill.style.width=(cappedRatio*100)+'%';
+  if(bar){bar.setAttribute('aria-valuenow',String(percent));bar.setAttribute('aria-valuetext',percent+' percent of annual expected contributions');}
   if($('teacherProgressPercent'))$('teacherProgressPercent').textContent=percent+'%';
   if($('teacherProgressFraction'))$('teacherProgressFraction').textContent=cash(yearPaid)+' / '+cash(expected)+' Expected';
-  if($('teacherProgressPeriod'))$('teacherProgressPeriod').textContent=elapsedMonths>0?new Date(currentYear,firstEligibleMonth-1,1).toLocaleDateString('en-GH',{month:'long'})+' – '+now.toLocaleDateString('en-GH',{month:'long'})+' '+currentYear:'No dues have fallen due yet for '+currentYear+'.';
+  if($('teacherProgressPeriod'))$('teacherProgressPeriod').textContent='January – December '+currentYear;
   if($('teacherProgressPaidMonths'))$('teacherProgressPaidMonths').textContent=cash(yearPaid)+' contributed this year';
-  if($('teacherProgressTarget'))$('teacherProgressTarget').textContent=cash(safeMonthlyDues)+' monthly dues';
+  if($('teacherProgressTarget'))$('teacherProgressTarget').textContent=cash(safeMonthlyDues)+' monthly dues × 12 months';
   const reminder=$('teacherProgressReminder');
   if(reminder){
    const monthKeyNow=currentYear+'-'+String(now.getMonth()+1).padStart(2,'0');
    const currentMonthPaid=activeTeacherContributionRows.reduce((sum,row)=>String(row.payment_date||row.contribution_date||row.date||'').slice(0,7)===monthKeyNow?sum+Math.max(0,Number(row.amount)||0):sum,0);
    const outstanding=elapsedMonths>0?Math.max(0,safeMonthlyDues-currentMonthPaid):0;
    reminder.classList.toggle('is-paid',outstanding<=0);
-   reminder.textContent=elapsedMonths===0?'No monthly dues are due yet for this member.':outstanding>0?'Monthly dues reminder: '+cash(outstanding)+' remains for '+now.toLocaleDateString('en-GH',{month:'long'})+'. Please submit your contribution.':'Your current-month standard dues are up to date. Thank you for supporting your school welfare fund.';
+   reminder.textContent=outstanding>0?'Monthly dues reminder: '+cash(outstanding)+' remains for '+now.toLocaleDateString('en-GH',{month:'long'})+'. Please submit your contribution.':'Your current-month standard dues are up to date. Thank you for supporting your school welfare fund.';
   }
   card.hidden=false;
  };
