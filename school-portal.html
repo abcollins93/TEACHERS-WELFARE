@@ -8454,5 +8454,26 @@ body.sidebar-open{overflow:hidden!important}
 @media(hover:none) and (pointer:coarse){html,body,main,#dashboard,.dash-layout{-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important}}
 </style>
 
+
+<style id="card-scoped-pdf-download-status-layout-2026-12-02">
+/* Keep card-scoped PDF confirmations below the report controls, never beside the form. */
+#wfReportsPanel .wf-report-card{min-width:0}
+#wfReportsPanel .wf-report-card-content{display:flex!important;flex:1 1 0%;flex-direction:column!important;align-items:stretch!important;min-width:0;width:100%}
+#wfReportsPanel .wf-report-card-content>*{min-width:0;max-width:100%}
+#wfReportsPanel .wf-report-card-content .wf-report-actions{width:100%;flex:0 0 auto;align-self:stretch}
+#wfReportsPanel .wf-report-card-content .wf-download-feedback{display:block!important;position:static!important;float:none!important;clear:both!important;flex:0 0 auto!important;align-self:stretch!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;margin:12px 0 0!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
+#wfReportsPanel .wf-download-feedback a[data-wf-download-link]{display:block!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;white-space:normal!important;overflow-wrap:anywhere!important}
+@media(max-width:760px){
+ #wfReportsPanel .wf-report-card{align-items:flex-start!important;min-width:0!important}
+ #wfReportsPanel .wf-report-card-content{flex:1 1 calc(100% - 66px)!important;min-width:0!important;width:calc(100% - 66px)!important}
+ #wfReportsPanel .wf-report-card-content h3,#wfReportsPanel .wf-report-card-content p,#wfReportsPanel .wf-report-card-content label,#wfReportsPanel .wf-report-card-content select,#wfReportsPanel .wf-report-card-content button{max-width:100%;min-width:0;overflow-wrap:anywhere}
+ #wfReportsPanel .wf-report-card-content select,#wfReportsPanel .wf-report-card-content .wf-report-actions .wf-report-button{width:100%!important;max-width:100%!important;box-sizing:border-box!important}
+ #wfReportsPanel .wf-report-card-content .wf-download-feedback{width:100%!important;margin-top:12px!important}
+}
+@media print{
+ #wfReportsPanel .wf-download-feedback{display:none!important}
+}
+</style>
+
 </body>
 </html>
