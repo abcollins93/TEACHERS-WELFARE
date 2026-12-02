@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_VERSION='twf-pwa-shell-v99-calendar-year-contribution-progress';
+const CACHE_VERSION='twf-pwa-shell-v100-startup-runtime-responsiveness';
 const STATEMENT_CACHE='twf-cached-statements-v1';
 const NETWORK_TIMEOUT_MS=8000;
 const STATIC_TIMEOUT_MS=6500;
@@ -33,7 +33,7 @@ const SHELL_ASSETS=[
  './offline.html',
  './manifest.json',
  './pwa.js',
- './school-portal-workflows.js?v=20261129-startup-responsive-v34',
+ './school-portal-workflows.js?v=20261202-startup-runtime-v35',
  './icons/welfare-portal.svg'
 ];
 const CDN_ASSETS=[
