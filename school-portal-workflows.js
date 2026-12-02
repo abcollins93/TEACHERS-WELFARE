@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 window.__welfareWorkflowBundleState='loading';
-window.__welfareWorkflowBundleVersion='20261129-startup-responsive-v34';
+window.__welfareWorkflowBundleVersion='20261202-startup-runtime-v35';
 const $=id=>document.getElementById(id);
 // Yield between large tenant hydration phases so touch, scroll and taps are serviced promptly.
 const yieldToBrowser=()=>new Promise(resolve=>window.setTimeout(resolve,0));
@@ -161,15 +161,12 @@ window.addEventListener('welfare-workflows-ready',ensurePrimaryFundBalanceCard);
     console.error('[Welfare charts] Financial chart render failed:',error);
    }
   };
-  // Admin overview charts are a small, visible dashboard component. Do not
-  // route their first paint through the scroll/touch-deferred UI queue: on
-  // mobile that queue can remain paused while the user is actively scrolling.
-  if(requestedRole==='admin')requestAnimationFrame(run);
-  else{
-   const scheduler=window.__welfareUiScheduler;
-   if(scheduler)scheduler.schedule(run,host||renderNow);
-   else requestAnimationFrame(run);
-  }
+  // Charts are secondary dashboard content. Let the shell and primary controls
+  // paint first, then render only when touch/scroll interaction has settled.
+  // The scheduler also coalesces repeated updates for this chart host.
+  const scheduler=window.__welfareUiScheduler;
+  if(scheduler)scheduler.schedule(run,host||renderNow);
+  else requestAnimationFrame(()=>requestAnimationFrame(run));
  };
  window.__welfareRenderFinancialCharts=render;
  window.__welfareRemoveAdminDashboardCharts=removeAdminDashboardCharts;
