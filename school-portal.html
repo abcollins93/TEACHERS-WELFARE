@@ -2472,6 +2472,8 @@ function setTenantFooter(school){
 function showLoginWelcome(displayName,roleLabel,schoolName){
  const sessionKey=String(window.__welfareWelcomeLoginKey||'active-session').trim();
  if(window.__welfareWelcomeShownForLogin===sessionKey)return;
+ // A new authenticated appearance owns exactly one timer; clear any prior session's timer first.
+ if(window.__welfareWelcomeTimer){clearTimeout(window.__welfareWelcomeTimer);window.__welfareWelcomeTimer=null;}
  // Mark before rendering: auth callbacks and profile hydration cannot restart its timer.
  window.__welfareWelcomeShownForLogin=sessionKey;
  const first=String(displayName||'').trim().split(/\s+/)[0]||'there';
@@ -2524,8 +2526,9 @@ function showLoginWelcome(displayName,roleLabel,schoolName){
  toast.classList.remove('wf-welcome-gone','wf-welcome-hide','wf-welcome-show');
  toast.style.removeProperty('display');
  void toast.offsetWidth;toast.classList.add('wf-welcome-show');
- // Exactly one brief 2.5-second timer is started per login; section navigation cannot restart it.
- window.__welfareWelcomeTimer=window.setTimeout(dismiss,2500);
+ // Keep the welcome visible on entry, then dismiss it once after exactly 2 seconds.
+ // Section navigation and scroll activity never restart this per-appearance timer.
+ window.__welfareWelcomeTimer=window.setTimeout(dismiss,2000);
 }
 // Shared teacher-record normalization keeps the individual teacher profile and
 // administrator Profile Viewer aligned with the same master teachers table fields.
@@ -3879,7 +3882,7 @@ async function showDashboardInternal(){
     if(dashboard){
      if(!notice){notice=document.createElement('section');notice.id='adminWorkflowMountError';notice.className='panel';notice.style.cssText='border:1px solid #f0b4b4;background:#fff7f7;color:#8f1d24;padding:14px 16px;margin:12px 0';dashboard.insertBefore(notice,dashboard.firstChild);}
      const diagnostic=window.__welfareWorkflowLastError;const diagnosticMessage=diagnostic?.message||workflowError?.message||'Secure data loading failed';const diagnosticStage=diagnostic?.stage?' ['+diagnostic.stage+']':'';notice.replaceChildren(document.createTextNode('Administrator sections could not finish loading: '+String(diagnosticMessage)+diagnosticStage+'. '));
-     const retry=document.createElement('button');retry.type='button';retry.className='secondary';retry.textContent='Retry loading administrator sections';retry.addEventListener('click',async()=>{window.__welfareWorkflowLastError=null;retry.disabled=true;retry.textContent='Retrying…';notice.firstChild.textContent='Retrying secure administrator data… ';try{window.__welfareWorkflowScriptError=null;let ready=await waitForSchoolWorkflows();if(!ready){window.__welfareWorkflowScriptError=null;const recoveryScript=document.createElement('script');recoveryScript.src='./school-portal-workflows.js?v=20261129-member-contribution-chart-v34&retry='+Date.now();recoveryScript.async=true;recoveryScript.onload=()=>{window.__welfareWorkflowScriptLoaded=true};recoveryScript.onerror=()=>{window.__welfareWorkflowScriptError='Workflow bundle could not be downloaded';window.dispatchEvent(new Event('welfare-workflows-load-error'))};document.head.appendChild(recoveryScript);ready=await waitForSchoolWorkflows();}if(!ready)throw new Error(window.__welfareWorkflowScriptError||'The workflow bundle could not be reloaded. Check your connection and retry.');const result=await window.initSchoolWorkflows(client,school,showDashboard);if(result){notice.remove();window.__welfareWorkflowMountPromise=Promise.resolve(true);}else throw new Error('The administrator workspace could not be initialized.');}catch(retryError){const diagnostic=window.__welfareWorkflowLastError;notice.firstChild.textContent=String(diagnostic?.message||retryError?.message||'Administrator data is still unavailable.')+(diagnostic?.stage?' ['+diagnostic.stage+']':'')+'. ';retry.disabled=false;retry.textContent='Retry loading administrator sections';}});notice.appendChild(retry);
+     const retry=document.createElement('button');retry.type='button';retry.className='secondary';retry.textContent='Retry loading administrator sections';retry.addEventListener('click',async()=>{window.__welfareWorkflowLastError=null;retry.disabled=true;retry.textContent='Retrying…';notice.firstChild.textContent='Retrying secure administrator data… ';try{window.__welfareWorkflowScriptError=null;let ready=await waitForSchoolWorkflows();if(!ready){window.__welfareWorkflowScriptError=null;const recoveryScript=document.createElement('script');recoveryScript.src='./school-portal-workflows.js?v=20261202-startup-runtime-v35&retry='+Date.now();recoveryScript.async=true;recoveryScript.onload=()=>{window.__welfareWorkflowScriptLoaded=true};recoveryScript.onerror=()=>{window.__welfareWorkflowScriptError='Workflow bundle could not be downloaded';window.dispatchEvent(new Event('welfare-workflows-load-error'))};document.head.appendChild(recoveryScript);ready=await waitForSchoolWorkflows();}if(!ready)throw new Error(window.__welfareWorkflowScriptError||'The workflow bundle could not be reloaded. Check your connection and retry.');const result=await window.initSchoolWorkflows(client,school,showDashboard);if(result){notice.remove();window.__welfareWorkflowMountPromise=Promise.resolve(true);}else throw new Error('The administrator workspace could not be initialized.');}catch(retryError){const diagnostic=window.__welfareWorkflowLastError;notice.firstChild.textContent=String(diagnostic?.message||retryError?.message||'Administrator data is still unavailable.')+(diagnostic?.stage?' ['+diagnostic.stage+']':'')+'. ';retry.disabled=false;retry.textContent='Retry loading administrator sections';}});notice.appendChild(retry);
     }
     return false;
   });
@@ -8430,6 +8433,25 @@ body:not(.sidebar-open){overflow-y:visible!important}
   filter:none!important;
   mix-blend-mode:normal!important;
 }
+</style>
+
+<style id="welfare-startup-scroll-and-header-clearance-final-2026-12-02">
+/* Keep the document as the mobile vertical scroll owner and apply one measured
+   fixed-header clearance. The open drawer retains its independent scroll lock. */
+html{overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important}
+body{overflow-x:hidden!important;overflow-y:visible!important;min-height:100%!important}
+html body:not(:has(#login:not(.hidden))) main{
+ margin-top:0!important;
+ padding-top:calc(var(--welfare-live-header-height,var(--single-header-height,72px)) + 8px)!important;
+ overflow-x:hidden!important;overflow-y:visible!important;touch-action:pan-y!important;
+}
+#dashboard,.dash-layout,#schoolOverview{
+ margin-top:0!important;padding-top:0!important;overflow-y:visible!important;overscroll-behavior-y:auto!important;
+}
+html.sidebar-scroll-locked{overflow-y:hidden!important;overscroll-behavior-y:none!important}
+body.sidebar-open{overflow:hidden!important}
+@media(min-width:951px){html.sidebar-scroll-locked{overflow-y:auto!important;overscroll-behavior-y:auto!important}body.sidebar-open{overflow-y:visible!important}}
+@media(hover:none) and (pointer:coarse){html,body,main,#dashboard,.dash-layout{-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important}}
 </style>
 
 </body>
