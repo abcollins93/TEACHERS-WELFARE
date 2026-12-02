@@ -631,6 +631,13 @@ try {
 }
 </style>
 
+
+<style id="index-pdf-download-status-layout-2026-12-02">
+/* The legacy statement export link is a standalone, full-width status block. */
+#toast [data-wf-download-link],#toastInner [data-wf-download-link],a[data-wf-download-link].pdf-download-feedback{display:block!important;float:none!important;clear:both!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:12px 0 0!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
+@media print{[data-wf-download-link].pdf-download-feedback{display:none!important}}
+</style>
+
 </body>';
         return;
     }
@@ -5106,7 +5113,8 @@ async function renderPDFElement(element, options = {}) {
         fallbackLink.target='_blank';
         fallbackLink.rel='noopener';
         fallbackLink.textContent='Tap here to view downloaded PDF';
-        fallbackLink.style.cssText='display:inline-block;margin:8px 0;padding:9px 13px;border-radius:9px;background:#eaf2ff;color:#12376b;font-weight:800;text-decoration:underline;position:relative;z-index:10000';
+        fallbackLink.className='pdf-download-feedback';
+        fallbackLink.style.cssText='display:block;width:100%;max-width:100%;box-sizing:border-box;float:none;clear:both;margin:12px 0 0;padding:9px 13px;border-radius:9px;background:#eaf2ff;color:#12376b;font-weight:800;text-decoration:underline;white-space:normal;overflow-wrap:anywhere;position:relative;z-index:10000';
         const toast=document.getElementById('toast');
         (toast&&toast.parentNode?toast.parentNode:document.body).insertBefore(fallbackLink,toast?toast.nextSibling:null);
         setTimeout(()=>window.URL.revokeObjectURL(pdfUrl),10*60*1000);
