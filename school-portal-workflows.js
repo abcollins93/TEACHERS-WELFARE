@@ -203,6 +203,11 @@ window.__welfareResolvePortalViewTarget=(rawTarget,role)=>{
  if(document.getElementById('welfare-workflow-visual-polish'))return;
  const style=document.createElement('style'); style.id='welfare-workflow-visual-polish';
  style.textContent=`
+  .wf-profile-photo-validated{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:8px auto 10px;padding:4px 12px;border:1px solid rgba(16,185,129,.18);border-radius:999px;background:#dcfce7;color:#047857;font-size:.78rem;font-weight:800;line-height:1.35;white-space:nowrap}
+  .wf-profile-photo-validated i{font-size:.82rem;color:#047857}
+  .wf-profile-photo-validated[hidden]{display:none!important}
+  .dark .wf-profile-photo-validated{background:#123b32;border-color:#246b57;color:#a7f3d0}
+  .dark .wf-profile-photo-validated i{color:#6ee7b7}
   :where(.wf-admin-pill,.wf-payout-status,.wf-admin-status,.wf-restricted-badge,.wf-teacher-register-badge,.teacher-dashboard-status) { display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:23px;padding:4px 9px;border:1px solid rgba(100,116,139,.28);border-radius:999px;line-height:1.25;font-weight:750;white-space:nowrap; }
   :where(.wf-payout-metric strong,.teacher-dashboard-contribution-amount,.teacher-dashboard-payout-amount,.wf-currency,.wf-money,[class*="amount"],[class*="total"],[class*="balance"],[class*="count"]) { font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1; }
   .dark :where(.wf-admin-pill,.wf-payout-status,.wf-admin-status,.wf-restricted-badge,.wf-teacher-register-badge,.teacher-dashboard-status) { border-color:rgba(148,163,184,.34); }
@@ -1413,7 +1418,8 @@ window.initSchoolWorkflows=async function(client,school,refresh){
    <div id="teacherProfileContent" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
     <article class="panel teacher-profile-card-rose" style="margin:0;text-align:center;padding:24px;position:relative">
      <span id="tpStatus" style="position:absolute;right:15px;top:15px;border-radius:99px;padding:6px 11px;font-size:.72rem;font-weight:800"></span>
-     <div id="tpAvatar" style="width:104px;height:104px;border-radius:24px;margin:18px auto 14px;display:grid;place-items:center;background:linear-gradient(145deg,#142746,#071326);color:#f1ce78;font-size:2rem;font-weight:900">—</div>
+     <div id="tpAvatar" style="width:104px;height:104px;border-radius:24px;margin:18px auto 0;display:grid;place-items:center;background:linear-gradient(145deg,#142746,#071326);color:#f1ce78;font-size:2rem;font-weight:900">—</div>
+     <div id="tpValidatedBadge" class="wf-profile-photo-validated" hidden><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Validated</span></div>
      <h3 id="tpName" style="margin:0 0 5px">—</h3><p id="tpRank" class="muted">—</p><strong id="tpStaffId">—</strong>
      <div class="teacher-profile-meta-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;border-top:1px solid var(--line);margin-top:20px;padding-top:15px;text-align:left">
       <div style="display:flex;flex-direction:column;gap:4px;min-width:0"><small class="muted">REGISTRATION DATE</small><strong id="tpRegistration">—</strong></div><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><small class="muted">MEMBERSHIP TYPE</small><strong id="tpMembership">—</strong></div>
@@ -1576,13 +1582,15 @@ window.initSchoolWorkflows=async function(client,school,refresh){
   const parts=String(t.name||'').trim().split(/\s+/).filter(Boolean),initials=parts.slice(0,2).map(x=>x[0]).join('').toUpperCase()||'—';
   const setText=(id,value)=>{const node=$(id);if(node)node.textContent=String(value??'—');};
   const status=$('tpStatus');if(status){status.textContent=t.is_active===false?'Inactive':'Active';status.style.cssText+=';background:'+(t.is_active===false?'#fee2e2':'#dcfce7')+';color:'+(t.is_active===false?'#b91c1c':'#166534');}
-  const profileAvatar=$('tpAvatar');
+  const profileAvatar=$('tpAvatar'),validatedBadge=$('tpValidatedBadge');
   if(profileAvatar){
    profileAvatar.textContent=initials;profileAvatar.style.overflow='hidden';
+   if(validatedBadge)validatedBadge.hidden=true;
    if(t.passport){
     const photo=document.createElement('img');photo.src=t.passport;photo.alt='Passport photograph of '+String(t.name||'teacher');photo.loading='eager';photo.decoding='async';
     photo.style.cssText='display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit';
-    photo.onerror=()=>{photo.remove();profileAvatar.textContent=initials;};profileAvatar.replaceChildren(photo);
+    photo.onload=()=>{if(profileAvatar.contains(photo)&&validatedBadge)validatedBadge.hidden=false;};
+    photo.onerror=()=>{photo.remove();profileAvatar.textContent=initials;if(validatedBadge)validatedBadge.hidden=true;};profileAvatar.replaceChildren(photo);
    }
   }
   setText('tpName',t.name||'—');setText('tpRank',t.rank||'—');setText('tpStaffId','Staff ID: '+t.id);
