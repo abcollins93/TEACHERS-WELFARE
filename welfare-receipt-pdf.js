@@ -4,8 +4,8 @@
  const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const clean=value=>String(value??'').trim();
  const safePart=value=>clean(value).replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48)||'NA';
- const phoneNumber=value=>{const compact=clean(value).replace(/[\\s()+-]/g,'');if(!/^\\d+$/.test(compact))return '';if(/^0\\d{9}$/.test(compact))return '233'+compact.slice(1);if(/^233\\d{9}$/.test(compact))return compact;return '';};
- const dateOnly=value=>{const raw=clean(value).slice(0,10);return /^\\d{4}-\\d{2}-\\d{2}$/.test(raw)?raw:new Date().toISOString().slice(0,10);};
+ const phoneNumber=value=>{const compact=clean(value).replace(/[\s()+-]/g,'');if(!/^\d+$/.test(compact))return '';if(/^0\d{9}$/.test(compact))return '233'+compact.slice(1);if(/^233\d{9}$/.test(compact))return compact;return '';};
+ const dateOnly=value=>{const raw=clean(value).slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(raw)?raw:new Date().toISOString().slice(0,10);};
  const money=value=>'GH₵ '+Number(value||0).toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2});
  const annualTotal=({teacher,date,contributions,reversed})=>{const year=date.slice(0,4);return (Array.isArray(contributions)?contributions:[]).filter(item=>String(item.teacher_id)===String(teacher?.id)&&String(item.date||'').slice(0,4)===year&&!(reversed instanceof Set&&reversed.has('contribution:'+String(item.id)))).reduce((sum,item)=>sum+Number(item.amount||0),0);};
  const summaryFor=options=>{
@@ -14,7 +14,7 @@
   if(type==='payout')lines.push('Category / Purpose: '+(transaction?.reason||'Welfare support'));
   else{const covered=date.length>=7?new Date(date+'T00:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'—';lines.push('Covered Month / Year: '+covered,'Calendar-Year Total (January – December '+year+'): '+money(annualTotal({teacher,date,contributions,reversed})));}
   if(transaction?.reference)lines.push('Reference / Notes: '+transaction.reference);
-  lines.push('Date Recorded: '+date);return lines.join('\\n');
+  lines.push('Date Recorded: '+date);return lines.join('\n');
  };
  const buildTemplate=options=>{
   const {school,teacher,type,transaction,contributions,reversed}=options,date=dateOnly(transaction?.date),year=date.slice(0,4),schoolName=clean(school?.name||window.__welfareCurrentSchool?.name||document.getElementById('schoolName')?.textContent||'School Welfare'),schoolCode=clean(school?.school_code||school?.code||window.__welfareCurrentSchool?.school_code||'SCHOOL'),staffId=clean(teacher?.id||'—'),receiptNo=clean(transaction?.reference||transaction?.id||'—');
