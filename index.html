@@ -2860,10 +2860,10 @@ function money(amount) {
 function formatGhanaWhatsAppPhone(phone) {
     const raw = String(phone ?? '').trim();
     if (!raw) return '';
-    const compact = raw.replace(/[\\s()+-]/g, '');
-    if (!/^\\d+$/.test(compact)) return '';
-    if (/^0\\d{9}$/.test(compact)) return '233' + compact.slice(1);
-    if (/^233\\d{9}$/.test(compact)) return compact;
+    const compact = raw.replace(/[\s()+-]/g, '');
+    if (!/^\d+$/.test(compact)) return '';
+    if (/^0\d{9}$/.test(compact)) return '233' + compact.slice(1);
+    if (/^233\d{9}$/.test(compact)) return compact;
     return '';
 }
 
@@ -2890,7 +2890,7 @@ function buildLegacyWhatsAppReceipt(teacher, kind, transaction) {
         lines.push('Date Recorded: ' + date);
         lines.push('Calendar-Year Total Paid (January – December ' + year + '): GH₵ ' + annualTotal.toFixed(2));
     }
-    return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(lines.join('\\n'));
+    return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(lines.join('\n'));
 }
 
 function legacyWhatsAppReceiptLink(teacher, kind, transaction) {
