@@ -33,7 +33,7 @@ const SHELL_ASSETS=[
  './offline.html',
  './manifest.json',
  './pwa.js',
- './school-portal-workflows.js?v=20261202-startup-runtime-v35',
+ './school-portal-workflows.js?v=20261203-profile-photo-validated-v36',
  './icons/welfare-portal.svg'
 ];
 const CDN_ASSETS=[
