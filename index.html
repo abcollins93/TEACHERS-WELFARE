@@ -2898,29 +2898,46 @@ function legacyWhatsAppReceiptLink(teacher, kind, transaction) {
     return url ? '<a class="legacy-whatsapp-receipt" href="' + url + '" target="_blank" rel="noopener noreferrer" aria-label="Send receipt via WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Receipt</a>' : '';
 }
 
+function legacyReceiptPdfButton(teacher,kind,transaction,index){
+    const key=(String(teacher?.id||'member')+'-'+kind+'-'+index).replace(/[^A-Za-z0-9_-]/g,'');
+    return '<button type="button" class="legacy-receipt-pdf" data-legacy-receipt-pdf="'+kind+'" data-legacy-teacher="'+escapeAttr(teacher?.id||'')+'" data-legacy-index="'+index+'" data-legacy-status="legacy-receipt-status-'+key+'"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Receipt PDF</button><span class="legacy-receipt-status" id="legacy-receipt-status-'+key+'" role="status" aria-live="polite"></span>';
+}
+async function generateLegacyReceiptPdfById(teacherId,kind,index,button,status){
+    const teacher=getTeacherById(teacherId);if(!teacher)return;
+    const transaction=kind==='payout'?teacher.payouts?.[index]:teacher.payments?.[index];if(!transaction)return;
+    const contributions=getAllTeachers().flatMap(member=>getActiveContributions(member).map(payment=>({teacher_id:member.id,id:payment.id,date:payment.date,amount:payment.amount})));
+    const school=window.__welfareCurrentSchool||{name:document.getElementById('schoolName')?.textContent?.trim()||'School Welfare',school_code:window.schoolCode||'SCHOOL'};
+    return window.shareWelfareReceiptPdf?.({button,status,school,teacher,type:kind,transaction,contributions,reversed:new Set()});
+}
 function showWhatsAppReceiptToast(message, teacher, kind, transaction) {
     showToast(message);
     const inner = document.getElementById('toastInner');
     if (!inner) return;
     inner.querySelector('.legacy-whatsapp-receipt-toast')?.remove();
+    inner.querySelector('.legacy-receipt-pdf-toast')?.remove();
+    inner.querySelector('.legacy-receipt-status-toast')?.remove();
     const url = buildLegacyWhatsAppReceipt(teacher, kind, transaction);
-    if (!url) return;
-    const link = document.createElement('a');
-    link.href = url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.className = 'legacy-whatsapp-receipt legacy-whatsapp-receipt-toast';
-    link.innerHTML = '<i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Send Receipt';
-    inner.appendChild(link);
+    if (url) {
+        const link = document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.className='legacy-whatsapp-receipt legacy-whatsapp-receipt-toast';link.innerHTML='<i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Send Receipt';inner.appendChild(link);
+    }
+    const pdfButton=document.createElement('button');pdfButton.type='button';pdfButton.className='legacy-receipt-pdf legacy-receipt-pdf-toast';pdfButton.innerHTML='<i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Share Receipt PDF';
+    const status=document.createElement('span');status.className='legacy-receipt-status legacy-receipt-status-toast';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    pdfButton.addEventListener('click',()=>generateLegacyReceiptPdfById(teacher.id,kind,(kind==='payout'?teacher.payouts:teacher.payments).indexOf(transaction),pdfButton,status));
+    inner.appendChild(pdfButton);inner.appendChild(status);
 }
 
 (function installLegacyWhatsAppReceiptStyles() {
     if (document.getElementById('legacy-whatsapp-receipt-style')) return;
     const style = document.createElement('style');
     style.id = 'legacy-whatsapp-receipt-style';
-    style.textContent = '.legacy-whatsapp-receipt{display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:100%;margin:3px 5px 3px 0;padding:7px 10px;border-radius:9px;background:#15803d;color:#fff!important;font-size:11px;font-weight:850;line-height:1.25;text-decoration:none!important;white-space:normal;overflow-wrap:anywhere;box-shadow:0 2px 7px rgba(21,128,61,.18)}.legacy-whatsapp-receipt:hover{background:#166534}.legacy-whatsapp-receipt-toast{margin-left:8px;flex:0 0 auto}.legacy-whatsapp-receipt i{font-size:14px}@media(max-width:600px){.legacy-whatsapp-receipt{white-space:normal;max-width:100%}#allPaymentsBody td:last-child,#allWithdrawalsBody td:last-child,#paymentTableBody td:last-child{white-space:normal;min-width:112px}}#toastInner{flex-wrap:wrap}';
+    style.textContent = '.legacy-receipt-pdf{display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:100%;margin:3px 5px 3px 0;padding:7px 10px;border:0;border-radius:9px;background:#10233F;color:#fff;font-size:11px;font-weight:850;line-height:1.25;white-space:normal;overflow-wrap:anywhere;cursor:pointer}.legacy-receipt-pdf:disabled{opacity:.65;cursor:wait}.legacy-receipt-status{display:block;max-width:100%;font-size:11px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;color:#64748b}.legacy-whatsapp-receipt{display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:100%;margin:3px 5px 3px 0;padding:7px 10px;border-radius:9px;background:#15803d;color:#fff!important;font-size:11px;font-weight:850;line-height:1.25;text-decoration:none!important;white-space:normal;overflow-wrap:anywhere;box-shadow:0 2px 7px rgba(21,128,61,.18)}.legacy-whatsapp-receipt:hover{background:#166534}.legacy-whatsapp-receipt-toast{margin-left:8px;flex:0 0 auto}.legacy-whatsapp-receipt i{font-size:14px}@media(max-width:600px){.legacy-whatsapp-receipt{white-space:normal;max-width:100%}#allPaymentsBody td:last-child,#allWithdrawalsBody td:last-child,#paymentTableBody td:last-child{white-space:normal;min-width:112px}}#toastInner{flex-wrap:wrap}';
     document.head.appendChild(style);
 })();
+document.addEventListener('click',event=>{
+    const button=event.target.closest('[data-legacy-receipt-pdf]');if(!button)return;
+    const status=document.getElementById(button.dataset.legacyStatus);
+    generateLegacyReceiptPdfById(button.dataset.legacyTeacher,button.dataset.legacyReceiptPdf,Number(button.dataset.legacyIndex),button,status);
+});
 
 function generateReference(prefix) {
     return prefix + '-' + Date.now().toString().slice(-8);
@@ -3421,7 +3438,7 @@ function renderMemberPaymentTable(teacher) {
                 <td class="px-6 py-4 font-extrabold text-emerald-600 dark:text-emerald-400">${money(payment.amount)}</td>
                 <td class="px-6 py-4">${formatDate(payment.date)}</td>
                 <td class="px-6 py-4">
-                    <span class="inline-flex px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-[10px] font-extrabold border border-emerald-200 dark:border-emerald-900">Verified Paid</span>${legacyWhatsAppReceiptLink(teacher, 'contribution', payment)}
+                    <span class="inline-flex px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-[10px] font-extrabold border border-emerald-200 dark:border-emerald-900">Verified Paid</span>${legacyWhatsAppReceiptLink(teacher, 'contribution', payment)}${legacyReceiptPdfButton(teacher, 'contribution', payment, origIndex)}
                 </td>
                 <td class="px-6 py-4 text-right">${reverseBtn}</td>
             </tr>
@@ -3460,7 +3477,7 @@ function renderUniversalWithdrawalTable() {
                 <td class="px-6 py-4 font-semibold text-slate-600 dark:text-slate-300">${escapeHtml(record.payout.reason || '-')}</td>
                 <td class="px-6 py-4 font-black text-rose-600 dark:text-rose-400">${money(record.payout.amount)}</td>
                 <td class="px-6 py-4">${formatDate(record.payout.date)}</td>
-                <td class="px-6 py-4 text-right">${legacyWhatsAppReceiptLink(record.teacher, 'payout', record.payout)}${reverseBtn}</td>
+                <td class="px-6 py-4 text-right">${legacyWhatsAppReceiptLink(record.teacher, 'payout', record.payout)}${legacyReceiptPdfButton(record.teacher, 'payout', record.payout, record.pIndex)}${legacyReceiptPdfButton(record.teacher, 'payout', record.payout, record.pIndex)}${reverseBtn}</td>
             </tr>
         `;
     }).join('');
@@ -3687,7 +3704,7 @@ function renderPaymentsSection() {
                 <td class="px-6 py-4 font-mono text-xs text-slate-500">${escapeHtml(record.payment.reference || '-')}</td>
                 <td class="px-6 py-4 font-black text-emerald-600 dark:text-emerald-400">${money(record.payment.amount)}</td>
                 <td class="px-6 py-4">${formatDate(record.payment.date)}</td>
-                <td class="px-6 py-4 text-right">${legacyWhatsAppReceiptLink(record.teacher, 'contribution', record.payment)}${reverseBtn}</td>
+                <td class="px-6 py-4 text-right">${legacyWhatsAppReceiptLink(record.teacher, 'contribution', record.payment)}${legacyReceiptPdfButton(record.teacher, 'contribution', record.payment, record.pIndex)}${reverseBtn}</td>
             </tr>
         `;
     }).join('');
