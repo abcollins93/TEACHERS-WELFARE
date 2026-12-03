@@ -3423,7 +3423,7 @@ function renderMemberPaymentTable(teacher) {
                 <td class="px-6 py-4">
                     <span class="inline-flex px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-[10px] font-extrabold border border-emerald-200 dark:border-emerald-900">Verified Paid</span>${legacyWhatsAppReceiptLink(teacher, 'contribution', payment)}
                 </td>
-                <td class="px-6 py-4 text-right">${legacyWhatsAppReceiptLink(record.teacher, 'contribution', record.payment)}${reverseBtn}</td>
+                <td class="px-6 py-4 text-right">${reverseBtn}</td>
             </tr>
         `;
     }).join('');
@@ -3687,7 +3687,7 @@ function renderPaymentsSection() {
                 <td class="px-6 py-4 font-mono text-xs text-slate-500">${escapeHtml(record.payment.reference || '-')}</td>
                 <td class="px-6 py-4 font-black text-emerald-600 dark:text-emerald-400">${money(record.payment.amount)}</td>
                 <td class="px-6 py-4">${formatDate(record.payment.date)}</td>
-                <td class="px-6 py-4 text-right">${reverseBtn}</td>
+                <td class="px-6 py-4 text-right">${legacyWhatsAppReceiptLink(record.teacher, 'contribution', record.payment)}${reverseBtn}</td>
             </tr>
         `;
     }).join('');
