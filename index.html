@@ -2873,7 +2873,7 @@ function buildLegacyWhatsAppReceipt(teacher, kind, transaction) {
     const date = String(transaction?.date || '—');
     const year = date.slice(0, 4) || String(new Date().getFullYear());
     const lines = [
-        '*' + String(window.__welfareSchoolName || 'School Welfare') + ' — Welfare ' + (kind === 'payout' ? 'Payout' : 'Contribution') + ' Receipt*',
+        '*' + String(window.__welfareCurrentSchool?.name || window.__welfareSchoolName || document.getElementById('schoolName')?.textContent?.trim() || 'School Welfare') + ' — Welfare ' + (kind === 'payout' ? 'Payout' : 'Contribution') + ' Receipt*',
         'Member: ' + String(teacher?.name || '—'),
         'Staff ID: ' + String(teacher?.id || '—'),
         'Amount: GH₵ ' + Number(transaction?.amount || 0).toFixed(2)
