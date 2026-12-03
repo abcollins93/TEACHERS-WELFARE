@@ -3747,7 +3747,7 @@ function renderWelfareSection() {
                 <td class="px-6 py-4 font-semibold text-slate-600 dark:text-slate-300">${escapeHtml(record.payout.reason || '-')}</td>
                 <td class="px-6 py-4 font-black text-rose-600 dark:text-rose-400">${money(record.payout.amount)}</td>
                 <td class="px-6 py-4">${formatDate(record.payout.date)}</td>
-                <td class="px-6 py-4 text-right">${reverseBtn}</td>
+                <td class="px-6 py-4 text-right">${legacyReceiptPdfButton(record.teacher, 'payout', record.payout, record.pIndex)}${reverseBtn}</td>
             </tr>
         `;
     }).join('');
