@@ -2857,6 +2857,71 @@ function money(amount) {
     return 'GHS ' + Number(amount || 0).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function formatGhanaWhatsAppPhone(phone) {
+    const raw = String(phone ?? '').trim();
+    if (!raw) return '';
+    const compact = raw.replace(/[\\s()+-]/g, '');
+    if (!/^\\d+$/.test(compact)) return '';
+    if (/^0\\d{9}$/.test(compact)) return '233' + compact.slice(1);
+    if (/^233\\d{9}$/.test(compact)) return compact;
+    return '';
+}
+
+function buildLegacyWhatsAppReceipt(teacher, kind, transaction) {
+    const phone = formatGhanaWhatsAppPhone(teacher?.phone);
+    if (!phone) return '';
+    const date = String(transaction?.date || '—');
+    const year = date.slice(0, 4) || String(new Date().getFullYear());
+    const lines = [
+        '*' + String(window.__welfareSchoolName || 'School Welfare') + ' — Welfare ' + (kind === 'payout' ? 'Payout' : 'Contribution') + ' Receipt*',
+        'Member: ' + String(teacher?.name || '—'),
+        'Staff ID: ' + String(teacher?.id || '—'),
+        'Amount: GH₵ ' + Number(transaction?.amount || 0).toFixed(2)
+    ];
+    if (kind === 'payout') {
+        lines.push('Category/Purpose: ' + String(transaction?.reason || 'Welfare support'));
+        lines.push('Date Recorded: ' + date);
+        if (transaction?.reference) lines.push('Reference: ' + transaction.reference);
+    } else {
+        const covered = date.length >= 7 ? new Date(date + 'T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : '—';
+        const annualTotal = getAllTeachers().reduce((sum, member) => sum + (String(member.id) === String(teacher?.id) ? getActiveContributions(member).filter(payment => String(payment.date || '').slice(0, 4) === year).reduce((part, payment) => part + Number(payment.amount || 0), 0) : 0), 0);
+        lines.push('Covered Month / Year: ' + covered);
+        if (transaction?.reference) lines.push('Reference / Notes: ' + transaction.reference);
+        lines.push('Date Recorded: ' + date);
+        lines.push('Calendar-Year Total Paid (January – December ' + year + '): GH₵ ' + annualTotal.toFixed(2));
+    }
+    return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(lines.join('\\n'));
+}
+
+function legacyWhatsAppReceiptLink(teacher, kind, transaction) {
+    const url = buildLegacyWhatsAppReceipt(teacher, kind, transaction);
+    return url ? '<a class="legacy-whatsapp-receipt" href="' + url + '" target="_blank" rel="noopener noreferrer" aria-label="Send receipt via WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Receipt</a>' : '';
+}
+
+function showWhatsAppReceiptToast(message, teacher, kind, transaction) {
+    showToast(message);
+    const inner = document.getElementById('toastInner');
+    if (!inner) return;
+    inner.querySelector('.legacy-whatsapp-receipt-toast')?.remove();
+    const url = buildLegacyWhatsAppReceipt(teacher, kind, transaction);
+    if (!url) return;
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.className = 'legacy-whatsapp-receipt legacy-whatsapp-receipt-toast';
+    link.innerHTML = '<i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Send Receipt';
+    inner.appendChild(link);
+}
+
+(function installLegacyWhatsAppReceiptStyles() {
+    if (document.getElementById('legacy-whatsapp-receipt-style')) return;
+    const style = document.createElement('style');
+    style.id = 'legacy-whatsapp-receipt-style';
+    style.textContent = '.legacy-whatsapp-receipt{display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:100%;margin:3px 5px 3px 0;padding:7px 10px;border-radius:9px;background:#15803d;color:#fff!important;font-size:11px;font-weight:850;line-height:1.25;text-decoration:none!important;white-space:normal;overflow-wrap:anywhere;box-shadow:0 2px 7px rgba(21,128,61,.18)}.legacy-whatsapp-receipt:hover{background:#166534}.legacy-whatsapp-receipt-toast{margin-left:8px;flex:0 0 auto}.legacy-whatsapp-receipt i{font-size:14px}@media(max-width:600px){.legacy-whatsapp-receipt{white-space:normal;max-width:100%}#allPaymentsBody td:last-child,#allWithdrawalsBody td:last-child,#paymentTableBody td:last-child{white-space:normal;min-width:112px}}#toastInner{flex-wrap:wrap}';
+    document.head.appendChild(style);
+})();
+
 function generateReference(prefix) {
     return prefix + '-' + Date.now().toString().slice(-8);
 }
@@ -3356,9 +3421,9 @@ function renderMemberPaymentTable(teacher) {
                 <td class="px-6 py-4 font-extrabold text-emerald-600 dark:text-emerald-400">${money(payment.amount)}</td>
                 <td class="px-6 py-4">${formatDate(payment.date)}</td>
                 <td class="px-6 py-4">
-                    <span class="inline-flex px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-[10px] font-extrabold border border-emerald-200 dark:border-emerald-900">Verified Paid</span>
+                    <span class="inline-flex px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-[10px] font-extrabold border border-emerald-200 dark:border-emerald-900">Verified Paid</span>${legacyWhatsAppReceiptLink(teacher, 'contribution', payment)}
                 </td>
-                <td class="px-6 py-4 text-right">${reverseBtn}</td>
+                <td class="px-6 py-4 text-right">${legacyWhatsAppReceiptLink(record.teacher, 'contribution', record.payment)}${reverseBtn}</td>
             </tr>
         `;
     }).join('');
@@ -3395,7 +3460,7 @@ function renderUniversalWithdrawalTable() {
                 <td class="px-6 py-4 font-semibold text-slate-600 dark:text-slate-300">${escapeHtml(record.payout.reason || '-')}</td>
                 <td class="px-6 py-4 font-black text-rose-600 dark:text-rose-400">${money(record.payout.amount)}</td>
                 <td class="px-6 py-4">${formatDate(record.payout.date)}</td>
-                <td class="px-6 py-4 text-right">${reverseBtn}</td>
+                <td class="px-6 py-4 text-right">${legacyWhatsAppReceiptLink(record.teacher, 'payout', record.payout)}${reverseBtn}</td>
             </tr>
         `;
     }).join('');
@@ -4257,7 +4322,7 @@ async function handleRecordPayment(event) {
     renderAll();
     
     logAdminAction('FINANCE', 'RECORD_CONTRIBUTION', `Recorded dues contribution of ${money(amount)} for ${teacher.name}`, 'GHS 0.00', money(amount), 'SUCCESS', teacher.id);
-    showToast('Contribution recorded successfully.', 'success');
+    showWhatsAppReceiptToast('Contribution recorded successfully.', teacher, 'contribution', payment);
 }
 
 async function handleRecordWithdrawal(event) {
@@ -4306,7 +4371,7 @@ async function handleRecordWithdrawal(event) {
     renderAll();
     
     logAdminAction('FINANCE', 'WELFARE_PAYOUT', `Processed welfare payout of ${money(amount)} for ${teacher.name} (${reason})`, 'GHS 0.00', money(amount), 'SUCCESS', teacher.id);
-    showToast('Welfare payout recorded successfully.', 'success');
+    showWhatsAppReceiptToast('Welfare payout recorded successfully.', teacher, 'payout', payout);
 }
 
 function openEditMemberModal(id) {
