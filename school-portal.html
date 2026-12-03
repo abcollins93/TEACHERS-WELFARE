@@ -2872,7 +2872,8 @@ async function renderTeacherDashboard(profile,school){
  <div id="teacherOwnProfileContent" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
   <article class="panel teacher-profile-accent teacher-profile-accent-green" style="margin:0;text-align:center;padding:24px;position:relative">
    <span id="teacherOwnStatus" style="position:absolute;right:15px;top:15px;border-radius:99px;padding:6px 11px;font-size:.72rem;font-weight:800"></span>
-   <div id="teacherOwnAvatar" style="width:104px;height:104px;border-radius:24px;margin:18px auto 14px;display:grid;place-items:center;background:linear-gradient(145deg,#142746,#071326);color:#f1ce78;font-size:2rem;font-weight:900">—</div>
+   <div id="teacherOwnAvatar" style="width:104px;height:104px;border-radius:24px;margin:18px auto 0;display:grid;place-items:center;background:linear-gradient(145deg,#142746,#071326);color:#f1ce78;font-size:2rem;font-weight:900">—</div>
+   <div id="teacherOwnValidatedBadge" class="wf-profile-photo-validated" hidden><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Validated</span></div>
    <h3 id="teacherOwnName" style="margin:0 0 5px">—</h3><p id="teacherOwnRank" class="muted">—</p><strong id="teacherOwnStaffId">—</strong>
    <div class="teacher-profile-meta-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;border-top:1px solid var(--line);margin-top:20px;padding-top:15px;text-align:left">
     <div style="display:flex;flex-direction:column;gap:4px;min-width:0"><small class="muted">REGISTRATION DATE</small><strong id="teacherOwnRegistration">—</strong></div><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><small class="muted">MEMBERSHIP TYPE</small><strong id="teacherOwnMembership">—</strong></div>
@@ -3307,9 +3308,11 @@ async function renderTeacherDashboard(profile,school){
  $('teacherOwnStatus').textContent=teacherRecord?.is_active===false?'Inactive':'Active';
  $('teacherOwnStatus').style.cssText+=';background:'+(teacherRecord?.is_active===false?'#fee2e2':'#dcfce7')+';color:'+(teacherRecord?.is_active===false?'#b91c1c':'#166534');
  const teacherOwnAvatar=$('teacherOwnAvatar');
+ const teacherOwnValidatedBadge=$('teacherOwnValidatedBadge');
  const teacherOwnInitials=ownParts.slice(0,2).map(x=>x[0]).join('').toUpperCase()||'—';
  teacherOwnAvatar.textContent=teacherOwnInitials;
  teacherOwnAvatar.style.overflow='hidden';
+ if(teacherOwnValidatedBadge)teacherOwnValidatedBadge.hidden=true;
  if(teacherAvatar){
   const teacherOwnPhoto=document.createElement('img');
   teacherOwnPhoto.src=teacherAvatar;
@@ -3317,7 +3320,8 @@ async function renderTeacherDashboard(profile,school){
   teacherOwnPhoto.loading='eager';
   teacherOwnPhoto.decoding='async';
   teacherOwnPhoto.style.cssText='display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit';
-  teacherOwnPhoto.onerror=()=>{teacherOwnPhoto.remove();teacherOwnAvatar.textContent=teacherOwnInitials;};
+  teacherOwnPhoto.onload=()=>{if(teacherOwnAvatar.contains(teacherOwnPhoto)&&teacherOwnValidatedBadge)teacherOwnValidatedBadge.hidden=false;};
+  teacherOwnPhoto.onerror=()=>{teacherOwnPhoto.remove();teacherOwnAvatar.textContent=teacherOwnInitials;if(teacherOwnValidatedBadge)teacherOwnValidatedBadge.hidden=true;};
   teacherOwnAvatar.replaceChildren(teacherOwnPhoto);
  }
  $('teacherOwnName').textContent=teacherName||'Unnamed Teacher';$('teacherOwnRank').textContent=profileRank||'Not specified';$('teacherOwnStaffId').textContent='Staff ID: '+teacherId;
