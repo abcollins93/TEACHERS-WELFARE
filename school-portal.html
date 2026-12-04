@@ -3816,6 +3816,7 @@ function loadSchoolWorkflowBundle(forceReload=false){
  if(!forceReload&&window.__welfareWorkflowBundleState==='ready'&&typeof window.initSchoolWorkflows==='function')return Promise.resolve(true);
  if(!forceReload&&window.__welfareWorkflowBundleLoadPromise)return window.__welfareWorkflowBundleLoadPromise;
  if(forceReload){
+  try{window.__welfareWorkflowBundleCancel?.();}catch(_){}
   window.__welfareWorkflowBundleLoadPromise=null;
   try{delete window.initSchoolWorkflows;}catch(_){window.initSchoolWorkflows=undefined;}
   document.querySelectorAll('script[data-welfare-workflow-bundle]').forEach(node=>node.remove());
@@ -3823,7 +3824,7 @@ function loadSchoolWorkflowBundle(forceReload=false){
  window.__welfareWorkflowScriptError=null;
  window.__welfareWorkflowBundleState='loading';
  const attempt=new Promise((resolve,reject)=>{
-  let settled=false,timer=null;
+  let settled=false,timer=null,cancelAttempt=null;
   const script=document.createElement('script');
   script.dataset.welfareWorkflowBundle='true';
   script.async=false;
@@ -3833,9 +3834,19 @@ function loadSchoolWorkflowBundle(forceReload=false){
    if(timer)window.clearTimeout(timer);
    window.removeEventListener('error',onRuntimeError,true);
    script.onload=null;script.onerror=null;
-   if(error){window.__welfareWorkflowScriptError=String(error.message||error);window.__welfareWorkflowBundleState='error';reject(error);}
-   else resolve(true);
+   if(window.__welfareWorkflowBundleCancel===cancelAttempt)window.__welfareWorkflowBundleCancel=null;
+   if(error){
+    if(error.name!=='AbortError'){window.__welfareWorkflowScriptError=String(error.message||error);window.__welfareWorkflowBundleState='error';}
+    reject(error);
+   }else resolve(true);
   };
+  cancelAttempt=()=>{
+   script.remove();
+   const cancelled=new Error('Workflow bundle reload superseded the previous script attempt.');
+   cancelled.name='AbortError';
+   finish(cancelled);
+  };
+  window.__welfareWorkflowBundleCancel=cancelAttempt;
   const onRuntimeError=event=>{
    if(!String(event.filename||'').includes('school-portal-workflows.js'))return;
    finish(new Error('Workflow bundle evaluation failed: '+String(event.message||'Uncaught script error.')));
@@ -3853,6 +3864,7 @@ function loadSchoolWorkflowBundle(forceReload=false){
  });
  window.__welfareWorkflowBundleLoadPromise=attempt;
  return attempt.catch(error=>{
+  if(error?.name==='AbortError')throw error;
   window.__welfareWorkflowScriptError=String(error?.message||error||'Workflow bundle initialization failed.');
   window.dispatchEvent(new Event('welfare-workflows-load-error'));
   throw error;
@@ -3862,7 +3874,7 @@ function loadSchoolWorkflowBundle(forceReload=false){
 }
 async function waitForSchoolWorkflows(forceReload=false){
  try{return await loadSchoolWorkflowBundle(forceReload);}
- catch(error){console.error('[School Welfare] Workflow bundle load failed:',error?.message||error);return false;}
+ catch(error){if(error?.name!=='AbortError')console.error('[School Welfare] Workflow bundle load failed:',error?.message||error);return false;}
 }
 // Account Settings must initialize independently of dashboard data and workflow startup.
 // Keep one initialization promise per authenticated tenant/role to avoid duplicate setup.
