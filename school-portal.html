@@ -2327,8 +2327,10 @@ function setLoginRetry(message,retryAction){
 }
 function guardLateAuthMutation(promise,attemptId){
  const watched=Promise.resolve(promise);
+ let timedOut=false;
+ watched.__welfareOnTimeout=()=>{timedOut=true;};
  watched.then(async result=>{
-  if(isCurrentConnectionAttempt(attemptId))return;
+  if(isCurrentConnectionAttempt(attemptId)&&!timedOut)return;
   const token=result?.data?.session?.access_token;
   if(!token)return;
   try{const current=await client.auth.getSession();if(current?.data?.session?.access_token===token)await client.auth.signOut();}
@@ -2352,6 +2354,7 @@ function withPortalTimeout(value,ms,label,attemptId=connectionAttemptSeq){
  const timeout=new Promise((_,reject)=>{
   timer=window.setTimeout(()=>{
    const error=new Error(label||'This request took too long. Please try again.');error.code='PORTAL_TIMEOUT';
+   try{value?.__welfareOnTimeout?.();}catch(_){}
    if(requestAbortHandler)requestController.signal.removeEventListener('abort',requestAbortHandler);
    requestController.abort();
    reject(error);
@@ -2474,6 +2477,8 @@ async function retryConnection(){
   if(error?.name==='AbortError')return false;
   if(isCurrentConnectionAttempt(attemptId)){
    resetConnectionLoading();
+   ['loginBtn','teacherLoginButton','forgotPassword','teacherForgotPassword'].forEach(id=>{const el=$(id);if(el)el.disabled=true;});
+   ['email','password','teacherStaffId','teacherPassword'].forEach(id=>{const el=$(id);if(el)el.disabled=true;});
    setLoginRetry(connectionFailureMessage(error,'The school connection could not be verified. Please try again.'),retryConnection);
   }
   return false;
@@ -4337,6 +4342,7 @@ async function showDashboard(attemptId){
  }catch(error){
   if(error?.name==='AbortError'||!isCurrentConnectionAttempt(attemptId))return false;
   console.error('[School Welfare] Dashboard startup recovered safely:',error?.message||error);
+  if(error?.code==='PORTAL_TIMEOUT'&&activeConnectionController&&!activeConnectionController.signal.aborted)activeConnectionController.abort();
   resetConnectionLoading();
   setLoginRetry(connectionFailureMessage(error,'The school dashboard could not finish loading. Please try again.'),retryConnection);
   return false;
