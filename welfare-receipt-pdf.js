@@ -34,15 +34,54 @@
   if(typeof window.html2pdf!=='function')throw new Error('The PDF generator has not finished loading. Refresh the portal and try again.');
   const built=buildTemplate(options),node=built.node;node.style.setProperty('display','none','important');document.body.appendChild(node);
   try{
+   // Keep the live receipt almost transparent and behind the page, but inside
+   // the viewport so html2canvas can lay out and paint it consistently.
    node.style.setProperty('display','block','important');
-   node.style.position='fixed';node.style.left='-10000px';node.style.top='0';node.style.width='794px';node.style.opacity='1';node.style.pointerEvents='none';node.style.zIndex='-1';
+   node.style.setProperty('visibility','visible','important');
+   node.style.setProperty('opacity','0.01','important');
+   node.style.setProperty('position','fixed','important');
+   node.style.setProperty('left','0','important');
+   node.style.setProperty('top','0','important');
+   node.style.setProperty('width','794px','important');
+   node.style.setProperty('min-width','794px','important');
+   node.style.setProperty('min-height','400px','important');
+   node.style.setProperty('height','auto','important');
+   node.style.setProperty('max-height','none','important');
+   node.style.setProperty('clip','auto','important');
+   node.style.setProperty('clip-path','none','important');
+   node.style.setProperty('overflow','visible','important');
+   node.style.setProperty('z-index','-1','important');
+   node.style.setProperty('pointer-events','none','important');
+   node.style.setProperty('background','#ffffff','important');
+   const required=[built.node.querySelector('.wor-watermark')?.textContent,options.school?.name||window.__welfareCurrentSchool?.name||document.getElementById('schoolName')?.textContent,options.transaction?.reference||options.transaction?.id,options.teacher?.name,options.teacher?.id,money(options.transaction?.amount)];
+   if(required.some(value=>!String(value??'').trim()))throw new Error('Some required receipt details are missing. Please check the transaction and try again.');
+   const receiptText=node.innerText||node.textContent||'';
+   if(!receiptText.includes('WELFARE RECEIPT')||!receiptText.includes('OFFICIAL TRANSACTION RECEIPT')||!receiptText.includes(money(options.transaction?.amount)))throw new Error('The receipt template is incomplete and cannot be exported.');
    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-   const worker=window.html2pdf().set({margin:0,filename:'receipt.pdf',image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:794},jsPDF:{unit:'mm',format:'a5',orientation:'portrait',compress:true},pagebreak:{mode:['avoid-all','css']}}).from(node).toPdf();
+   if(document.fonts?.ready){try{await document.fonts.ready;}catch(fontError){console.warn('[Welfare Receipt PDF] Font readiness check failed; continuing with fallback fonts.',fontError);}}
+   const rect=node.getBoundingClientRect();
+   if(rect.width<794||rect.height<400)throw new Error('The receipt template did not finish laying out. Please try again.');
+   const worker=window.html2pdf().set({margin:0,filename:'receipt.pdf',image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:794,onclone:clonedDocument=>{
+    const clonedReceipt=clonedDocument.querySelector('.welfare-official-receipt');
+    if(clonedReceipt){
+     clonedReceipt.style.setProperty('opacity','1','important');
+     clonedReceipt.style.setProperty('visibility','visible','important');
+     clonedReceipt.style.setProperty('display','block','important');
+     clonedReceipt.style.setProperty('position','static','important');
+     clonedReceipt.style.setProperty('left','auto','important');
+     clonedReceipt.style.setProperty('top','auto','important');
+     clonedReceipt.style.setProperty('z-index','auto','important');
+     clonedReceipt.style.setProperty('overflow','hidden','important');
+    }
+   }},jsPDF:{unit:'mm',format:'a5',orientation:'portrait',compress:true},pagebreak:{mode:['avoid-all','css']}}).from(node).toPdf();
    const pdf=await worker.get('pdf'),blob=pdf.output('blob');
-   if(!(blob instanceof Blob)||blob.size<1200)throw new Error('The receipt PDF is empty or incomplete. Please try again.');
+   if(!(blob instanceof Blob)||blob.size<=2000)throw new Error('The receipt PDF is empty or incomplete (under 2 KB). Please try again.');
    const signature=new Uint8Array(await blob.slice(0,5).arrayBuffer());if(String.fromCharCode(...signature)!=='%PDF-')throw new Error('The generated file is not a valid PDF.');
    return {blob,fileName:safePart(built.schoolCode)+'-receipt-'+safePart(built.staffId)+'-'+built.date+'.pdf',summary:summaryFor(options),phone:phoneNumber(options.teacher?.phone)};
-  }finally{node.style.setProperty('display','none','important');node.remove();}
+  }finally{
+   node.style.setProperty('display','none','important');
+   node.remove();
+  }
  };
  window.shareWelfareReceiptPdf=async function(options){
   const button=options?.button,status=options?.status;if(button?.disabled)return;const original=button?.innerHTML;if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.innerHTML='<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Preparing PDF…';}setStatus(status,'Generating official receipt PDF…');
