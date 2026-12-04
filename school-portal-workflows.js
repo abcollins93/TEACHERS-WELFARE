@@ -999,13 +999,9 @@ function welfareReceiptPdfButton(type,row){
  const id=String(row?.id??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,48);
  return '<button type="button" class="wf-receipt-pdf" data-wf-receipt-pdf="'+type+'" data-wf-id="'+esc(row?.id)+'" data-wf-receipt-status="wf-receipt-status-'+type+'-'+id+'"><i class="fa-solid fa-file-image" aria-hidden="true"></i> Receipt PDF</button><span class="wf-receipt-pdf-status" id="wf-receipt-status-'+type+'-'+id+'" role="status" aria-live="polite"></span>';
 }
-function welfareWhatsAppLink(teacher,type,row,schoolContext,contributionRows,reversedRows){
- const url=welfareWhatsAppReceipt(teacher,type,row,schoolContext,contributionRows,reversedRows);return url?'<a class="wf-whatsapp-receipt" href="'+url+'" target="_blank" rel="noopener noreferrer" aria-label="Send receipt via WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Receipt</a>':'';
-}
+function welfareWhatsAppLink(){return '';}
 function showWelfareWhatsAppReceiptStatus(id,teacher,type,row,message,schoolContext,contributionRows,reversedRows){
  msg(id,message);const host=$(id);if(!host)return;
- const url=welfareWhatsAppReceipt(teacher,type,row,schoolContext,contributionRows,reversedRows);
- if(url){const link=document.createElement('a');link.className='wf-whatsapp-receipt wf-whatsapp-receipt-status';link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.innerHTML='<i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Send Receipt via WhatsApp';host.appendChild(document.createTextNode(' '));host.appendChild(link);}
  const pdf=document.createElement('button');pdf.type='button';pdf.className='wf-receipt-pdf wf-receipt-pdf-status';pdf.dataset.wfReceiptPdf=type;pdf.dataset.wfId=String(row?.id??'');pdf.dataset.wfReceiptStatus='wf-receipt-status-new-'+type;pdf.innerHTML='<i class="fa-solid fa-file-image" aria-hidden="true"></i> Share Receipt PDF';host.appendChild(document.createTextNode(' '));host.appendChild(pdf);
  const status=document.createElement('span');status.className='wf-receipt-pdf-status';status.id='wf-receipt-status-new-'+type;status.setAttribute('role','status');status.setAttribute('aria-live','polite');host.appendChild(status);
 }
