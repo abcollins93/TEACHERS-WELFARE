@@ -3624,6 +3624,7 @@ async function renderTeacherDashboard(profile,school){
   window.__welfareResolveMemberProfileReady=null;
   finishPostLoginRenderLoader();
  }
+}
 
 const HEADER_AVATAR_MAX_BYTES = 1024 * 1024;
 function headerAvatarStorageKey(user) { return user?.id ? 'welfare-profile-photo:' + user.id : ''; }
