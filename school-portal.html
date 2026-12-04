@@ -4779,7 +4779,7 @@ try{
   clearPendingNavigation();
   const showFailure=(message)=>{
    if(sequence!==navigationSequence||!placeholder.isConnected)return;
-   clearPendingNavigation();placeholder.replaceChildren();
+   clearPendingNavigation();button.dataset.sectionOpenFailed='true';placeholder.replaceChildren();
    const note=document.createElement('p');note.className='muted';note.setAttribute('role','alert');note.textContent=message;placeholder.appendChild(note);
    const retry=document.createElement('button');retry.type='button';retry.className='secondary';retry.textContent='Retry opening this section';
    retry.addEventListener('click',async()=>{
@@ -4905,7 +4905,7 @@ try{
    if(!target.hasAttribute('tabindex'))target.setAttribute('tabindex','-1');
    target.focus({preventScroll:true});
   }
-  button.dataset.mountAttempts='0';
+  button.dataset.mountAttempts='0';button.dataset.sectionOpenFailed='false';
  }
  function navigate(button){
   const sequence=++sectionAttemptId;navigationSequence=sequence;
@@ -4933,6 +4933,13 @@ try{
   if(!targetId){
    console.warn('[School Welfare] Sidebar item has no destination:',button);
    return;
+  }
+  // If this section previously timed out, a second tap starts a new workflow
+  // generation instead of subscribing to the stale promise that already stalled.
+  const restartFailedAttempt=button.dataset.sectionOpenFailed==='true';
+  button.dataset.sectionOpenFailed='false';
+  if(restartFailedAttempt&&typeof window.__welfareRetryWorkflowMount==='function'){
+   window.__welfareWorkflowMountPromise=Promise.resolve().then(()=>window.__welfareRetryWorkflowMount());
   }
   // Wait for the authenticated workflow mount to insert its real destination.
   // A MutationObserver replaces repeated timers and synthetic click recursion.
