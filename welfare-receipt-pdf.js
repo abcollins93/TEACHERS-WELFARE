@@ -74,7 +74,7 @@
      clonedReceipt.style.setProperty('left','auto','important');
      clonedReceipt.style.setProperty('top','auto','important');
      clonedReceipt.style.setProperty('z-index','auto','important');
-     clonedReceipt.style.setProperty('overflow','hidden','important');
+     clonedReceipt.style.setProperty('overflow','visible','important');
     }
    }},jsPDF:{unit:'mm',format:'a5',orientation:'portrait',compress:true},pagebreak:{mode:['avoid-all','css']}}).from(node).toPdf();
    const pdf=await worker.get('pdf'),blob=pdf.output('blob');
