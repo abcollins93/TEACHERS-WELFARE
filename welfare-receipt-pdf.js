@@ -56,7 +56,10 @@
    const required=[built.node.querySelector('.wor-watermark')?.textContent,options.school?.name||window.__welfareCurrentSchool?.name||document.getElementById('schoolName')?.textContent,options.transaction?.reference||options.transaction?.id,options.teacher?.name,options.teacher?.id,money(options.transaction?.amount)];
    if(required.some(value=>!String(value??'').trim()))throw new Error('Some required receipt details are missing. Please check the transaction and try again.');
    const receiptText=node.innerText||node.textContent||'';
-   if(!receiptText.includes('WELFARE RECEIPT')||!receiptText.includes('OFFICIAL TRANSACTION RECEIPT')||!receiptText.includes(money(options.transaction?.amount)))throw new Error('The receipt template is incomplete and cannot be exported.');
+   const requiredLabels=['Member Full Name','Staff ID','Transaction Type','Amount','Date Recorded',options.type==='payout'?'Payout Category / Purpose':'Covered Month / Year'];
+   if(options.type!=='payout')requiredLabels.push('Calendar-Year Total');
+   const receiptNumber=built.node.querySelector('.wor-receipt-no strong')?.textContent||'';
+   if(!receiptText.includes('WELFARE RECEIPT')||!receiptText.includes('OFFICIAL TRANSACTION RECEIPT')||!receiptText.includes('AMOUNT ACKNOWLEDGED')||!receiptText.includes('GH₵')||!receiptText.includes(money(options.transaction?.amount))||!receiptNumber.trim()||requiredLabels.some(label=>!receiptText.includes(label)))throw new Error('The receipt template is missing required transaction details and cannot be exported.');
    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
    if(document.fonts?.ready){try{await document.fonts.ready;}catch(fontError){console.warn('[Welfare Receipt PDF] Font readiness check failed; continuing with fallback fonts.',fontError);}}
    const rect=node.getBoundingClientRect();
