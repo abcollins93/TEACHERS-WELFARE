@@ -37,17 +37,17 @@
  const receiptCacheKey=options=>{
   const teacher=options.teacher||{},transaction=options.transaction||{},school=options.school||window.__welfareCurrentSchool||{};
   const date=dateOnly(transaction.date),schoolCode=clean(school.school_code||school.code||window.__welfareCurrentSchool?.school_code||'SCHOOL');
-  return JSON.stringify([schoolCode,options.type||'contribution',teacher.id||'',teacher.staff_id||teacher.staffId||teacher.id||'',transaction.id||'',transaction.reference||'',date,Number(transaction.amount||0),teacher.name||'',transaction.reason||'',annualTotal({teacher,date,contributions:options.contributions,reversed:options.reversed})]);
+  return JSON.stringify([schoolCode,school.name||window.__welfareCurrentSchool?.name||'',options.type||'contribution',teacher.id||'',teacher.staff_id||teacher.staffId||teacher.id||'',transaction.id||'',transaction.reference||'',date,Number(transaction.amount||0),teacher.name||'',transaction.reason||'',annualTotal({teacher,date,contributions:options.contributions,reversed:options.reversed})]);
  };
- const cacheReceipt=key,value=>{
+ const cacheReceipt=(key,value)=>{
   receiptJpegCache.delete(key);receiptJpegCache.set(key,value);
   while(receiptJpegCache.size>24)receiptJpegCache.delete(receiptJpegCache.keys().next().value);
   return value;
  };
  const makeJpeg=async options=>{
-  if(typeof window.html2canvas!=='function')throw new Error('The receipt image renderer has not finished loading. Refresh the portal and try again.');
   const built=buildTemplate(options),node=built.node,key=receiptCacheKey(options),cached=receiptJpegCache.get(key);
   if(cached)return cached;
+  if(typeof window.html2canvas!=='function')throw new Error('The receipt image renderer has not finished loading. Refresh the portal and try again.');
   document.body.appendChild(node);
   try{
    Object.entries({display:'block',visibility:'visible',opacity:'1',position:'fixed',left:'-9999px',top:'0',width:'600px',minWidth:'600px',height:'auto',minHeight:'360px',maxHeight:'none',overflow:'visible',zIndex:'-1',pointerEvents:'none',background:'#ffffff'}).forEach(([key,value])=>node.style.setProperty(key.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()),value,'important'));
