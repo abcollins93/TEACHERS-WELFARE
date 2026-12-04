@@ -34,10 +34,9 @@
  const makeJpeg=async options=>{
   if(typeof window.html2canvas!=='function')throw new Error('The receipt image renderer has not finished loading. Refresh the portal and try again.');
   const built=buildTemplate(options),node=built.node;
-  const backdrop=document.createElement('div');backdrop.setAttribute('aria-hidden','true');backdrop.style.cssText='position:fixed!important;inset:0!important;display:block!important;visibility:visible!important;opacity:1!important;background:#f8fafc!important;z-index:99998!important;pointer-events:none!important;';
-  document.body.appendChild(backdrop);document.body.appendChild(node);
+  document.body.appendChild(node);
   try{
-   Object.entries({display:'block',visibility:'visible',opacity:'1',position:'fixed',left:'0',top:'0',width:'600px',minWidth:'600px',height:'auto',minHeight:'360px',maxHeight:'none',overflow:'visible',zIndex:'99999',pointerEvents:'none',background:'#ffffff'}).forEach(([key,value])=>node.style.setProperty(key.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()),value,'important'));
+   Object.entries({display:'block',visibility:'visible',opacity:'1',position:'fixed',left:'0',top:'0',width:'600px',minWidth:'600px',height:'auto',minHeight:'360px',maxHeight:'none',overflow:'visible',zIndex:'-1',pointerEvents:'none',background:'#ffffff'}).forEach(([key,value])=>node.style.setProperty(key.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()),value,'important'));
    const required=[options.school?.name||window.__welfareCurrentSchool?.name||document.getElementById('schoolName')?.textContent,options.transaction?.reference||options.transaction?.id,options.teacher?.name,options.teacher?.staff_id||options.teacher?.staffId||options.teacher?.id,money(options.transaction?.amount)];
    if(required.some(value=>!String(value??'').trim()))throw new Error('Some required receipt details are missing. Please check the transaction and try again.');
    const receiptText=node.textContent||'',labels=['WELFARE RECEIPT','Member Full Name','Staff ID','Transaction Type','Amount','Date Recorded','Calendar-Year Total','AMOUNT ACKNOWLEDGED',options.type==='payout'?'Payout Category / Purpose':'Covered Month / Year'];
@@ -58,19 +57,36 @@
    const blob=await canvasBlob(canvas);if(!(blob instanceof Blob)||blob.type!=='image/jpeg'||blob.size<5000)throw new Error('The generated JPEG receipt is too small or incomplete (under 5 KB). Nothing was shared; please try again.');
    const signature=new Uint8Array(await blob.slice(0,3).arrayBuffer());if(signature[0]!==0xff||signature[1]!==0xd8||signature[2]!==0xff)throw new Error('The generated receipt is not a valid JPEG image.');
    return {blob,fileName:safePart(built.schoolCode)+'-receipt-'+safePart(built.staffId)+'-'+built.date+'.jpg',summary:summaryFor(options),phone:phoneNumber(options.teacher?.phone)};
-  }finally{node.style.setProperty('display','none','important');node.remove();backdrop.remove();}
+  }finally{node.style.setProperty('display','none','important');node.remove();}
  };
  window.shareWelfareReceiptImage=async function(options){
   const button=options?.button,status=options?.status;if(button?.disabled)return;const original=button?.innerHTML;
+  const phone=phoneNumber(options?.teacher?.phone),whatsappUrl=phone?'https://wa.me/'+phone+'?text='+encodeURIComponent(summaryFor(options)):'';
+  let whatsappWindow=null;
+  // Reserve the WhatsApp tab during the original tap so mobile browsers do not
+  // block navigation after the asynchronous JPEG capture completes.
+  if(whatsappUrl){try{whatsappWindow=window.open('about:blank','_blank');}catch(_){}}
   if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.innerHTML='<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Preparing PDF…';}
-  setStatus(status,'Generating official receipt PDF…');
+  setStatus(status,'Generating official receipt JPEG…');
   try{
-   const generated=await makeJpeg(options),file=new File([generated.blob],generated.fileName,{type:'image/jpeg'});
-   let canShareFiles=false;try{canShareFiles=typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]});}catch(_){}
-   if(canShareFiles){try{await navigator.share({files:[file],title:'Welfare Receipt'});setStatus(status,'JPEG receipt shared successfully.');}catch(error){if(error?.name==='AbortError'){setStatus(status,'Receipt sharing was cancelled. Your transaction was not changed.');return;}console.warn('[Welfare Receipt Image] Native file sharing failed; using download fallback.',error);download(generated.blob,generated.fileName);setStatus(status,'JPEG receipt downloaded. Attach it in WhatsApp.');if(generated.phone)addLink(status,'https://wa.me/'+generated.phone+'?text='+encodeURIComponent(generated.summary),'Open WhatsApp');}}
-   else{download(generated.blob,generated.fileName);setStatus(status,'JPEG receipt downloaded. Attach it in WhatsApp.');if(generated.phone)addLink(status,'https://wa.me/'+generated.phone+'?text='+encodeURIComponent(generated.summary),'Open WhatsApp');}
-  }catch(error){console.error('[Welfare Receipt Image] Generation failed:',error);setStatus(status,error?.message||'The receipt image could not be generated.');}
-  finally{if(button){button.disabled=false;button.removeAttribute('aria-busy');button.innerHTML=original||'<i class="fa-solid fa-file-image" aria-hidden="true"></i> Receipt PDF';}}
+   const generated=await makeJpeg(options);
+   download(generated.blob,generated.fileName);
+   if(whatsappUrl&&whatsappWindow&&!whatsappWindow.closed){
+    try{whatsappWindow.location.replace(whatsappUrl);whatsappWindow.opener=null;setStatus(status,'JPEG receipt downloaded. Member’s WhatsApp chat opened.');}
+    catch(error){try{whatsappWindow.close();}catch(_){}setStatus(status,'JPEG receipt downloaded. Open WhatsApp to send it.');addLink(status,whatsappUrl,'Open WhatsApp');}
+   }else if(whatsappUrl){
+    setStatus(status,'JPEG receipt downloaded. Open WhatsApp to send it.');
+    addLink(status,whatsappUrl,'Open WhatsApp');
+   }else{
+    setStatus(status,'JPEG receipt downloaded. No valid Ghanaian member phone number is saved.');
+   }
+  }catch(error){
+   if(whatsappWindow&&!whatsappWindow.closed){try{whatsappWindow.close();}catch(_){}}
+   console.error('[Welfare Receipt Image] Generation failed:',error);
+   setStatus(status,error?.message||'The receipt image could not be generated.');
+  }finally{
+   if(button){button.disabled=false;button.removeAttribute('aria-busy');button.innerHTML=original||'<i class="fa-solid fa-file-image" aria-hidden="true"></i> Receipt PDF';}
+  }
  };
  window.shareWelfareReceiptPdf=window.shareWelfareReceiptImage;
  window.generateWelfareReceiptImage=makeJpeg;
