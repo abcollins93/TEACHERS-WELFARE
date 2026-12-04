@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_VERSION='twf-pwa-shell-v114-jpeg-image-only-share';
+const CACHE_VERSION='twf-pwa-shell-v115-jpeg-share-mobile-fallback-note';
 const STATEMENT_CACHE='twf-cached-statements-v1';
 const NETWORK_TIMEOUT_MS=8000;
 const STATIC_TIMEOUT_MS=6500;
