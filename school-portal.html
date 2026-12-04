@@ -8480,6 +8480,42 @@ body.sidebar-open{overflow:hidden!important}
 </style>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
-<script src="./welfare-receipt-pdf.js?v=20261204-direct-jpeg-share-v8"></script>
+<script src="./welfare-receipt-pdf.js?v=20261204-jpeg-cache-v10"></script>
+
+<style id="welfare-reverse-action-red-restore">
+/* Consistent crimson reversal controls in contribution and disbursement views. */
+#wfAdminPayoutPanel .wf-reverse-action,
+#wfAdminPayoutPanel button.secondary[data-wf-reverse],
+#wfAdminPayoutPanel [data-wf-reverse],
+.wf-reverse-action,
+button[data-wf-reverse],
+button[onclick^="handleReverseContribution"],
+button[onclick^="handleReversePayout"]{background:#fff0f2!important;border:1px solid #fecdd3!important;color:#be123c!important;font-weight:800!important;box-shadow:0 1px 2px rgba(190,18,60,.08)!important;transition:background-color .16s ease,border-color .16s ease,color .16s ease,transform .16s ease,box-shadow .16s ease!important}
+#wfAdminPayoutPanel .wf-reverse-action i,
+#wfAdminPayoutPanel button.secondary[data-wf-reverse] i,
+.wf-reverse-action i,button[data-wf-reverse] i,
+button[onclick^="handleReverseContribution"] i,
+button[onclick^="handleReversePayout"] i{color:#be123c!important}
+#wfAdminPayoutPanel .wf-reverse-action:hover,
+#wfAdminPayoutPanel button.secondary[data-wf-reverse]:hover,
+#wfAdminPayoutPanel [data-wf-reverse]:hover,
+.wf-reverse-action:hover,button[data-wf-reverse]:hover,
+button[onclick^="handleReverseContribution"]:hover,
+button[onclick^="handleReversePayout"]:hover{background:#ffe0e6!important;border-color:#fda4af!important;color:#9f1239!important;box-shadow:0 4px 10px rgba(190,18,60,.12)!important}
+#wfAdminPayoutPanel .wf-reverse-action:active,
+#wfAdminPayoutPanel button.secondary[data-wf-reverse]:active,
+.wf-reverse-action:active,button[data-wf-reverse]:active,
+button[onclick^="handleReverseContribution"]:active,
+button[onclick^="handleReversePayout"]:active{background:#fecdd3!important;transform:translateY(1px)!important}
+#wfAdminPayoutPanel .wf-reverse-action:focus-visible,
+#wfAdminPayoutPanel button.secondary[data-wf-reverse]:focus-visible,
+.wf-reverse-action:focus-visible,button[data-wf-reverse]:focus-visible,
+button[onclick^="handleReverseContribution"]:focus-visible,
+button[onclick^="handleReversePayout"]:focus-visible{outline:3px solid rgba(225,29,72,.3)!important;outline-offset:2px!important}
+.dark #wfAdminPayoutPanel .wf-reverse-action,.dark #wfAdminPayoutPanel button.secondary[data-wf-reverse],
+.dark .wf-reverse-action,.dark button[data-wf-reverse]{background:#4c1425!important;border-color:#9f1239!important;color:#fecdd3!important}
+.dark #wfAdminPayoutPanel .wf-reverse-action i,.dark #wfAdminPayoutPanel button.secondary[data-wf-reverse] i,
+.dark .wf-reverse-action i,.dark button[data-wf-reverse] i{color:#fecdd3!important}
+</style>
 </body>
 </html>
