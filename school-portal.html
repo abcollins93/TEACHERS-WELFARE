@@ -4560,11 +4560,22 @@ client.auth.onAuthStateChange((event,session)=>{
  else if(inactivityTimer){clearTimeout(inactivityTimer);inactivityTimer=null;}
 });
 try{
-  withPortalTimeout(client.auth.getSession(),15000,'Session restoration timed out.').then(({data})=>{
-   if(data.session)return showDashboard();
-  }).catch(error=>{
-   console.error('[School Welfare] Session restoration failed safely:',error?.message||error);
-  }).finally(()=>hidePageLoader());
+  const restoreAttemptId=beginConnectionAttempt();
+  (async()=>{
+   try{
+    await loadGatewayIdentity(restoreAttemptId);assertCurrentConnectionAttempt(restoreAttemptId);
+    if(gatewayAccessBlocked)return;
+    const {data,error}=await withPortalTimeout(client.auth.getSession(),15000,'Session restoration timed out. Check your connection and retry.',restoreAttemptId);
+    assertCurrentConnectionAttempt(restoreAttemptId);
+    if(error)throw error;
+    if(data.session)return showDashboard(restoreAttemptId);
+   }catch(error){
+    if(error?.name!=='AbortError'&&isCurrentConnectionAttempt(restoreAttemptId)){
+     console.error('[School Welfare] Session restoration failed safely:',error?.message||error);
+     if(error?.code==='PORTAL_TIMEOUT'||!navigator.onLine)setLoginRetry(connectionFailureMessage(error),retryConnection);
+    }
+   }finally{if(isCurrentConnectionAttempt(restoreAttemptId))hidePageLoader();}
+  })();
  }catch(error){console.error('[School Welfare] Startup failed:',error);hidePageLoader();}
 })();
 </script>
