@@ -4839,20 +4839,13 @@ try{
   }
   pendingMountedListener=attempt;
   window.addEventListener('welfare-workspace-mounted',pendingMountedListener);
-  pendingNavigationTimer=window.setTimeout(()=>showFailure('This section is taking too long to open. Your current workspace is safe. Tap this section again or refresh the portal.'),18000);
-  const mount=window.__welfareWorkflowMountPromise;
-  if(mount)Promise.resolve(mount).then(result=>{
-   window.requestAnimationFrame(()=>{
-    attempt();
-    if(result===false&&sequence===navigationSequence&&!document.getElementById(targetId)){
-     showFailure('This section could not be initialized. Please tap the section again or refresh the portal.');
-    }
-   });
-  }).catch(error=>{
-   if(sequence!==navigationSequence)return;
-   showFailure('This section could not be mounted. Please tap the section again or refresh the portal.');
-   console.warn('[School Welfare] Sidebar destination mount failed:',error?.message||error);
-  });
+  // Section navigation is deliberately independent of the global workflow
+  // hydration promise. Existing destinations are activated synchronously by
+  // navigate(); only a genuinely absent panel waits for its own DOM insertion.
+  // The observer and mount event are notifications, not a readiness lock:
+  // slow ledger/auth hydration cannot reject or time out an otherwise usable
+  // section transition.
+  attempt();
  }
  function runProfileRefresh(task,targetId){
   if(typeof task!=='function')return;
