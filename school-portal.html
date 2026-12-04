@@ -4075,9 +4075,25 @@ async function showDashboardInternal(attemptId){
   if(!progress){progress=document.createElement('p');progress.id='schoolPdfProgress';progress.className='muted';progress.setAttribute('role','status');progress.setAttribute('aria-live','polite');schoolPdfButton.parentElement.insertAdjacentElement('afterend',progress);}
   schoolPdfButton.disabled=true;schoolPdfButton.setAttribute('aria-busy','true');schoolPdfButton.innerHTML='<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Preparing PDF…';progress.textContent='Loading the school teacher register…';progress.className='muted';
   try{
-   if(window.__welfareWorkflowMountPromise)await window.__welfareWorkflowMountPromise;
-   if(typeof window.__welfareEnsureTeacherRegisterLoaded!=='function'&&typeof window.initSchoolWorkflows==='function'){
-    await window.initSchoolWorkflows(client,school,showDashboard);
+   // Do not let the executive-summary progress state wait forever on the full
+   // workflow hydration promise. The register loader below can use its own
+   // tenant-scoped cache or the already-rendered register as a safe fallback.
+   let workflowMountSettled=!window.__welfareWorkflowMountPromise;
+   const currentMount=window.__welfareWorkflowMountPromise;
+   if(currentMount){
+    workflowMountSettled=await Promise.race([
+     Promise.resolve(currentMount).then(()=>true,()=>true),
+     new Promise(resolve=>window.setTimeout(()=>resolve(false),12000))
+    ]);
+    if(!workflowMountSettled)console.warn('[School Welfare] Executive summary is continuing with available register state; full workflow mounting is still pending.');
+   }
+   if(workflowMountSettled&&typeof window.__welfareEnsureTeacherRegisterLoaded!=='function'&&typeof window.initSchoolWorkflows==='function'&&!document.getElementById('wfTeacherRegisterPanel')){
+    const initAttempt=Promise.resolve().then(()=>window.initSchoolWorkflows(client,school,showDashboard));
+    const initSettled=await Promise.race([
+     initAttempt.then(()=>true,()=>true),
+     new Promise(resolve=>window.setTimeout(()=>resolve(false),12000))
+    ]);
+    if(!initSettled)console.warn('[School Welfare] Register initialization exceeded its wait limit; using available tenant register state.');
    }
    const activeCode=String(school.school_code||school.schoolCode||new URLSearchParams(location.search).get('c')||'').trim().toUpperCase();
    if(!activeCode)throw new Error('The active school code could not be verified. Refresh the portal and retry.');
@@ -4843,9 +4859,54 @@ try{
   // destinations activate synchronously; only an absent panel waits briefly
   // for its own DOM insertion or mount notification.
   // A missing/late event must never leave the loading message on screen forever.
+  const workflowFailureDetail=()=>{
+   const diagnostic=window.__welfareWorkflowLastError;
+   if(!diagnostic)return '';
+   const stage=String(diagnostic.stage||'').trim();
+   const message=String(diagnostic.message||'').trim();
+   return stage||message?' ('+[stage,message].filter(Boolean).join(': ')+')':'';
+  };
+  const startAutomaticRetry=()=>{
+   if(sequence!==navigationSequence||!placeholder.isConnected||automaticRetryStarted)return;
+   automaticRetryStarted=true;
+   const retryMount=window.__welfareRetryWorkflowMount;
+   if(typeof retryMount!=='function'){
+    showFailure('The section workspace could not be initialized yet'+workflowFailureDetail()+'. Your saved records are safe. Refresh the portal and retry.');
+    return;
+   }
+   if(pendingNavigationTimer){clearTimeout(pendingNavigationTimer);pendingNavigationTimer=null;}
+   pendingNavigationTimer=window.setTimeout(()=>{
+    showFailure('The section workspace did not finish mounting'+workflowFailureDetail()+'. Your saved records are safe. Check the connection and retry.');
+   },18000);
+   const retryPromise=Promise.resolve().then(retryMount);
+   window.__welfareWorkflowMountPromise=retryPromise;
+   retryPromise.then(()=>{
+    if(sequence!==navigationSequence)return;
+    attempt();
+    if(!document.getElementById(targetId))showFailure('The workflow completed but did not create the requested section'+workflowFailureDetail()+'. Your saved records are safe. Refresh the portal and retry.');
+   }).catch(retryError=>{
+    if(window.__welfareWorkflowMountPromise===retryPromise)window.__welfareWorkflowMountPromise=null;
+    if(sequence!==navigationSequence)return;
+    showFailure('The section workspace could not be initialized'+workflowFailureDetail()+': '+String(retryError?.message||'Please check your connection and retry.')+'. Your saved records are safe.');
+   });
+  };
+  let automaticRetryStarted=false;
   pendingNavigationTimer=window.setTimeout(()=>{
-   showFailure('This section is not available yet. Your current workspace and saved records are safe. Check your connection, then tap Retry opening this section.');
+   if(sequence!==navigationSequence)return;
+   attempt();
+   if(!document.getElementById(targetId))startAutomaticRetry();
   },12000);
+  const initialMount=window.__welfareWorkflowMountPromise;
+  if(initialMount&&typeof initialMount.then==='function'){
+   Promise.resolve(initialMount).then(result=>{
+    if(sequence!==navigationSequence)return;
+    attempt();
+    if(!document.getElementById(targetId))startAutomaticRetry();
+   }).catch(()=>startAutomaticRetry());
+  }else{
+   // A failed initial mount clears its promise; start a fresh guarded generation.
+   startAutomaticRetry();
+  }
   attempt();
  }
  function runProfileRefresh(task,targetId){
