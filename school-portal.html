@@ -2337,8 +2337,10 @@ function withPortalTimeout(value,ms,label,attemptId=connectionAttemptSeq){
  });
  const timeout=new Promise((_,reject)=>{
   timer=window.setTimeout(()=>{
+   const error=new Error(label||'This request took too long. Please try again.');error.code='PORTAL_TIMEOUT';
+   if(abortHandler)controller.signal.removeEventListener('abort',abortHandler);
    if(isCurrentConnectionAttempt(attemptId))controller.abort();
-   const error=new Error(label||'This request took too long. Please try again.');error.code='PORTAL_TIMEOUT';reject(error);
+   reject(error);
   },ms);
  });
  return Promise.race([request,interrupted,timeout]).then(result=>{assertCurrentConnectionAttempt(attemptId);return result;}).finally(()=>{
@@ -3848,27 +3850,28 @@ function startAccountSettingsInitialization(client,school,role){
  return window.__welfareAccountSettingsInitPromise;
 }
 
-async function showDashboardInternal(){
- await tenantIdentityReady;
+async function showDashboardInternal(attemptId){
+ await loadGatewayIdentity(attemptId);
+ assertCurrentConnectionAttempt(attemptId);
  if(gatewayAccessBlocked){
   try{await client.auth.signOut();}catch(_){}
   return;
  }
- const {data:sessionState,error:sessionError}=await withPortalTimeout(client.auth.getSession(),15000,'Administrator session restoration timed out.');
+ const {data:sessionState,error:sessionError}=await withPortalTimeout(client.auth.getSession(),15000,'Administrator session restoration timed out.',attemptId);assertCurrentConnectionAttempt(attemptId);
  if(sessionError)throw new Error('Your administrator session could not be restored. Check your connection and sign in again.');
  let activeSession=sessionState?.session||null;
- if(activeSession?.access_token&&Number(activeSession.expires_at||0)>0&&Number(activeSession.expires_at)*1000<Date.now()+60000){const refreshed=await withPortalTimeout(client.auth.refreshSession(),15000,'Administrator session refresh timed out.');if(refreshed?.error||!refreshed?.data?.session?.access_token)throw new Error('Your administrator session expired and could not be refreshed. Please sign in again.');activeSession=refreshed.data.session;}
+ if(activeSession?.access_token&&Number(activeSession.expires_at||0)>0&&Number(activeSession.expires_at)*1000<Date.now()+60000){const refreshed=await withPortalTimeout(client.auth.refreshSession(),15000,'Administrator session refresh timed out.',attemptId);assertCurrentConnectionAttempt(attemptId);if(refreshed?.error||!refreshed?.data?.session?.access_token)throw new Error('Your administrator session expired and could not be refreshed. Please sign in again.');activeSession=refreshed.data.session;}
  if(!activeSession?.access_token){window.__welfareWelcomeLoginKey='';window.__welfareWelcomeShownForLogin='';$('loginError').textContent='Your administrator session is not active yet. Please sign in again.';$('login').classList.remove('hidden');$('dashboard').classList.add('hidden');window.finishTenantSkeletons?.();return;}
- const {data:{user},error:userErr}=await withPortalTimeout(client.auth.getUser(),15000,'Administrator identity verification timed out.');
+ const {data:{user},error:userErr}=await withPortalTimeout(client.auth.getUser(),15000,'Administrator identity verification timed out.',attemptId);assertCurrentConnectionAttempt(attemptId);
  if(userErr||!user||String(activeSession.user?.id||'')!==String(user.id||''))throw new Error('Your administrator session could not be verified. Please sign in again.');
  window.__welfareWelcomeLoginKey=String(user.id||'');
  startPostLoginRenderLoader();
  window.startTenantSkeletons?.();
- const {data:teacherProfiles,error:teacherProfileError}=await withPortalTimeout(client.rpc('get_my_teacher_profile'),15000,'Teacher account verification timed out.');
+ const {data:teacherProfiles,error:teacherProfileError}=await withPortalTimeout(client.rpc('get_my_teacher_profile'),15000,'Teacher account verification timed out.',attemptId);assertCurrentConnectionAttempt(attemptId);
  const teacherProfile=Array.isArray(teacherProfiles)?teacherProfiles[0]:teacherProfiles;
  // The active teacher_accounts mapping is authoritative; never trust editable user metadata as a permission grant.
  if(!teacherProfileError&&teacherProfile?.school_id){
-  const {data:teacherSchool,error:teacherSchoolError}=await withPortalTimeout(client.from('schools').select('id,name,school_code,school_type,region,district,status').eq('id',teacherProfile.school_id).maybeSingle(),15000,'Teacher school verification timed out.');
+  const {data:teacherSchool,error:teacherSchoolError}=await withPortalTimeout(client.from('schools').select('id,name,school_code,school_type,region,district,status').eq('id',teacherProfile.school_id).maybeSingle(),15000,'Teacher school verification timed out.',attemptId);assertCurrentConnectionAttempt(attemptId);
   if(teacherSchoolError||!teacherSchool||teacherSchool.status!=='active'){
    window.finishTenantSkeletons?.();
    $('loginError').textContent='Your teacher account could not access its active school portal. Contact your school administrator.';
@@ -3884,9 +3887,9 @@ async function showDashboardInternal(){
   const metadataSchoolId=String(user.app_metadata?.school_id||user.user_metadata?.school_id||'').trim();
   let assignmentQuery=client.from('platform_admins').select('school_id').eq('user_id',user.id).eq('active',true);
   if(metadataSchoolId)assignmentQuery=assignmentQuery.eq('school_id',metadataSchoolId);
-  const {data:assignments,error:assignmentError}=await withPortalTimeout(assignmentQuery.limit(2),15000,'Administrator school assignment check timed out.');
+  const {data:assignments,error:assignmentError}=await withPortalTimeout(assignmentQuery.limit(2),15000,'Administrator school assignment check timed out.',attemptId);assertCurrentConnectionAttempt(attemptId);
   if(!assignmentError&&Array.isArray(assignments)&&assignments.length===1&&assignments[0].school_id){
-   const {data:assignedSchool}=await withPortalTimeout(client.from('schools').select('id,name,school_code,status').eq('id',assignments[0].school_id).maybeSingle(),15000,'Assigned school lookup timed out.');
+   const {data:assignedSchool}=await withPortalTimeout(client.from('schools').select('id,name,school_code,status').eq('id',assignments[0].school_id).maybeSingle(),15000,'Assigned school lookup timed out.',attemptId);assertCurrentConnectionAttempt(attemptId);
    if(assignedSchool&&assignedSchool.status==='active'&&assignedSchool.school_code){
     code=String(assignedSchool.school_code).trim().toUpperCase();persistActiveTenant(code);
     if(typeof window.updateWelfarePwaTenant==='function')window.updateWelfarePwaTenant(assignedSchool.name,code);
@@ -3908,7 +3911,7 @@ async function showDashboardInternal(){
  const adminGreeting=$('dashboardGreeting');if(adminGreeting)adminGreeting.textContent='HI, ADMIN!';
  const accountTitle=document.querySelector('.sidebar-account-copy strong');if(accountTitle)accountTitle.textContent='School Administrator';
  // RLS must return only the school assigned to this authenticated administrator.
- const {data:school,error}=await withPortalTimeout(client.from('schools').select('*').eq('school_code',code).maybeSingle(),15000,'School profile lookup timed out.');
+ const {data:school,error}=await withPortalTimeout(client.from('schools').select('*').eq('school_code',code).maybeSingle(),15000,'School profile lookup timed out.',attemptId);assertCurrentConnectionAttempt(attemptId);
  if(error||!school||school.status!=='active'){
    // Keep the authenticated session intact so a school-mapping/RLS problem is not mistaken for a failed password or page refresh.
    $('loginError').textContent=error
@@ -3953,7 +3956,7 @@ async function showDashboardInternal(){
     return false;
   });
   window.__welfareWorkflowMountPromise=workflowMount;
- const readDashboardSource=(promise,label)=>withPortalTimeout(promise,20000,label+' timed out.').catch(error=>({data:null,error}));
+ const readDashboardSource=(promise,label)=>withPortalTimeout(promise,20000,label+' timed out.',attemptId).catch(error=>{if(error?.name==='AbortError')throw error;return {data:null,error};});
  const [teachersRes,contribRes,payoutsRes,reversalsRes,duesSettingsRes,latestActivity]=await Promise.all([
   readDashboardSource(client.from('teachers').select('id,name,phone,rank,class_name').eq('school_id',school.id).order('name'),'Teacher register'),
   readDashboardSource(client.from('contributions').select('*').eq('school_id',school.id),'Contribution ledger'),
@@ -3965,6 +3968,7 @@ async function showDashboardInternal(){
    readDashboardSource(client.from('payouts').select('date').eq('school_id',school.id).order('date',{ascending:false}).limit(1),'Latest payout date')
   ])
  ]);
+ assertCurrentConnectionAttempt(attemptId);
  const teachers=teachersRes.data||[], contributions=contribRes.data||[], payouts=payoutsRes.data||[], reversals=reversalsRes.data||[];
  [teachersRes,contribRes,payoutsRes,reversalsRes].filter(result=>result.error).forEach(result=>console.warn('[School Welfare] Partial tenant dashboard hydration:',result.error?.message||result.error));
  const reversedContributions=new Set(reversals.filter(r=>r.transaction_type==='contribution').map(r=>String(r.transaction_id)));
@@ -4305,21 +4309,24 @@ $('lastActivity').textContent=latestActivity.some(item=>item.error)?'Unavailable
   finally{schoolPdfButton.disabled=false;schoolPdfButton.removeAttribute('aria-busy');schoolPdfButton.innerHTML=originalButtonHtml;}
  };
  await Promise.resolve(workflowMount);
+ assertCurrentConnectionAttempt(attemptId);
  showLoginWelcome('Admin','School Administrator',school.name);
 }
-async function showDashboard(){
+async function showDashboard(attemptId){
+ if(!attemptId)attemptId=beginConnectionAttempt();
  try{
-  return await withPortalTimeout(showDashboardInternal(),60000,'Your school dashboard is taking longer than expected.');
+  return await withPortalTimeout(showDashboardInternal(attemptId),60000,'Your school dashboard is taking longer than expected. Check your connection and retry.',attemptId);
  }catch(error){
+  if(error?.name==='AbortError'||!isCurrentConnectionAttempt(attemptId))return false;
   console.error('[School Welfare] Dashboard startup recovered safely:',error?.message||error);
-  setLoginRetry(error?.message||'The school dashboard could not finish loading. Please try again.',()=>showDashboard());
-  $('login')?.classList.remove('hidden');$('dashboard')?.classList.add('hidden');
-  window.finishTenantSkeletons?.();
+  resetConnectionLoading();
+  setLoginRetry(connectionFailureMessage(error,'The school dashboard could not finish loading. Please try again.'),retryConnection);
   return false;
- }finally{finishPostLoginRenderLoader();hidePageLoader();}
+ }finally{if(isCurrentConnectionAttempt(attemptId)){finishPostLoginRenderLoader();hidePageLoader();}}
 }
 $('teacherLoginForm').addEventListener('submit',async e=>{
  e.preventDefault();
+ const attemptId=beginConnectionAttempt();
  showPageLoader('Verifying teacher account');
  const staffId=String($('teacherStaffId').value??'').trim();
  const password=$('teacherPassword').value; // Do not trim custom passwords.
@@ -4331,9 +4338,12 @@ $('teacherLoginForm').addEventListener('submit',async e=>{
  console.log('School code:',code);
  try{
   if(!staffId||!password)throw new Error('Enter your Staff ID and password.');
+  await loadGatewayIdentity(attemptId);assertCurrentConnectionAttempt(attemptId);
+  if(gatewayAccessBlocked)throw new Error('The school gateway is not verified. Check your connection and retry.');
   const {data:result,error:invokeError}=await withPortalTimeout(client.functions.invoke('teacher-sign-in',{
    body:{school_code:code,staff_id:staffId,password}
-  }),15000,'Teacher sign-in verification timed out. Please try again.');
+  }),15000,'Teacher sign-in verification timed out. Please try again.',attemptId);
+  assertCurrentConnectionAttempt(attemptId);
   if(invokeError){
    let detail={};
    try{if(invokeError.context&&typeof invokeError.context.json==='function')detail=await invokeError.context.json();}catch(_){}
@@ -4350,12 +4360,13 @@ $('teacherLoginForm').addEventListener('submit',async e=>{
   const {data:sessionData,error:setSessionError}=await withPortalTimeout(client.auth.setSession({
    access_token:result.session.access_token,
    refresh_token:result.session.refresh_token
-  }),15000,'Secure teacher session setup timed out.');
+  }),15000,'Secure teacher session setup timed out.',attemptId);
+  assertCurrentConnectionAttempt(attemptId);
   if(setSessionError||!sessionData?.user)throw new Error('Your credentials were accepted, but the secure session could not be started. Please sign in again.');
   authSessionCreated=true;
   const school=result.school;
   if(!school?.id||school.school_code!==code)throw new Error('The teacher account does not match this school portal.');
-  const {data:profile,error:profileError}=await withPortalTimeout(client.rpc('get_my_teacher_profile'),15000,'Teacher profile verification timed out.');
+  const {data:profile,error:profileError}=await withPortalTimeout(client.rpc('get_my_teacher_profile'),15000,'Teacher profile verification timed out.',attemptId);assertCurrentConnectionAttempt(attemptId);
   if(profileError||!profile||!profile.length||profile[0].school_id!==school.id){
    throw new Error('The teacher profile could not be verified for this school. Contact your administrator.');
   }
@@ -4364,10 +4375,11 @@ $('teacherLoginForm').addEventListener('submit',async e=>{
   let teacherAvatar=null,teacherName=result.teacher?.name||staffId;
   try{
    const {data:teacherRecord,error:teacherRecordError}=await withPortalTimeout(client.from('teachers')
-    .select('id,name,passport').eq('id',p.teacher_id).eq('school_id',school.id).maybeSingle(),5000,'Optional teacher profile details timed out.');
+    .select('id,name,passport').eq('id',p.teacher_id).eq('school_id',school.id).maybeSingle(),5000,'Optional teacher profile details timed out.',attemptId);
+   assertCurrentConnectionAttempt(attemptId);
    console.log('Teacher profile record lookup:',{found:!!teacherRecord,error:teacherRecordError?.message||null});
    if(teacherRecord){teacherName=teacherRecord.name||teacherName;teacherAvatar=teacherRecord.passport||null;}
-  }catch(teacherReadError){console.warn('Optional teacher profile details could not be loaded:',teacherReadError?.message||teacherReadError);}
+  }catch(teacherReadError){if(teacherReadError?.name==='AbortError'||!isCurrentConnectionAttempt(attemptId))return;console.warn('Optional teacher profile details could not be loaded:',teacherReadError?.message||teacherReadError);}
   const teacherFirstName=String(teacherName||staffId).trim().split(/\s+/)[0]||'Teacher';
   const greeting=document.getElementById('dashboardGreeting');
   if(greeting)greeting.textContent='Hi, '+teacherFirstName+'!';
@@ -4422,11 +4434,14 @@ $('teacherLoginForm').addEventListener('submit',async e=>{
    });
   }else renderTeacherDashboard(p,school);
  }catch(err){
-  if(authSessionCreated)await withPortalTimeout(client.auth.signOut(),3000,'Sign-out cleanup timed out.').catch(()=>{});
+  if(err?.name==='AbortError'||!isCurrentConnectionAttempt(attemptId))return;
+  if(authSessionCreated)await withPortalTimeout(client.auth.signOut(),3000,'Sign-out cleanup timed out.',attemptId).catch(()=>{});
+  if(!isCurrentConnectionAttempt(attemptId))return;
   message.className='error';
   message.textContent=err?.message||'Teacher sign-in was not accepted. Confirm your Staff ID and temporary password with your school administrator.';
  }finally{
-  button.disabled=false;finishPostLoginRenderLoader();hidePageLoader();console.groupEnd();
+  if(isCurrentConnectionAttempt(attemptId)){button.disabled=false;finishPostLoginRenderLoader();hidePageLoader();}
+  console.groupEnd();
  }
 });
 $('teacherForgotPassword').addEventListener('click',()=>{ $('teacherLoginMessage').className='muted';$('teacherLoginMessage').textContent='For secure recovery, contact your school administrator to verify your identity and reset your account.';});
