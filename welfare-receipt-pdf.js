@@ -32,6 +32,7 @@
  const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve()));
  // Receipt uses local Arial fonts; one paint frame is sufficient before capture.
  const paintReady=async()=>{await nextFrame();};
+ const captureScale=()=>window.matchMedia?.('(max-width: 640px)').matches?1.2:1.5;
  const makeJpeg=async options=>{
   if(typeof window.html2canvas!=='function')throw new Error('The receipt image renderer has not finished loading. Refresh the portal and try again.');
   const built=buildTemplate(options),node=built.node;
@@ -48,7 +49,7 @@
    for(let attempt=0;attempt<2;attempt++){
     try{
      if(attempt)await paintReady();
-     canvas=await window.html2canvas(node,{scale:1.5,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:600,width:600,scrollX:0,scrollY:0,removeContainer:true,onclone:clonedDocument=>{const receipt=clonedDocument.querySelector('.welfare-official-receipt');if(receipt){receipt.style.setProperty('display','block','important');receipt.style.setProperty('visibility','visible','important');receipt.style.setProperty('opacity','1','important');receipt.style.setProperty('position','fixed','important');receipt.style.setProperty('left','0','important');receipt.style.setProperty('top','0','important');receipt.style.setProperty('width','600px','important');receipt.style.setProperty('min-height','360px','important');receipt.style.setProperty('z-index','99999','important');receipt.style.setProperty('background','#fff','important');}}});
+     canvas=await window.html2canvas(node,{scale:captureScale(),useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:600,width:600,scrollX:0,scrollY:0,removeContainer:true,onclone:clonedDocument=>{const receipt=clonedDocument.querySelector('.welfare-official-receipt');if(receipt){receipt.style.setProperty('display','block','important');receipt.style.setProperty('visibility','visible','important');receipt.style.setProperty('opacity','1','important');receipt.style.setProperty('position','fixed','important');receipt.style.setProperty('left','0','important');receipt.style.setProperty('top','0','important');receipt.style.setProperty('width','600px','important');receipt.style.setProperty('min-height','360px','important');receipt.style.setProperty('z-index','99999','important');receipt.style.setProperty('background','#fff','important');}}});
      if(hasVisiblePixels(canvas))break;
      lastError=new Error('The receipt canvas contains no visible text or branded content.');
      canvas=null;
@@ -82,8 +83,9 @@
       console.warn('[Welfare Receipt Image] Native sharing lost its user-gesture window; downloading the JPEG instead.',shareError);
       download(generated.blob,generated.fileName);
       if(whatsappUrl){
-       setStatus(status,'Browser gesture window expired before sharing. The JPEG was downloaded; open WhatsApp and attach it to the member’s chat.');
-       addLink(status,whatsappUrl,'Open WhatsApp');
+       setStatus(status,'Browser gesture window expired before sharing. The JPEG was downloaded. Open WhatsApp, attach the downloaded receipt image, and send it with the short note provided in the chat.');
+       const fallbackUrl=whatsappUrl+'?text='+encodeURIComponent('Official welfare receipt JPEG has been generated for attachment.');
+       addLink(status,fallbackUrl,'Open WhatsApp');
       }else{
        setStatus(status,'Browser gesture window expired before sharing. The JPEG was downloaded; no valid Ghanaian member phone number is saved.');
       }
