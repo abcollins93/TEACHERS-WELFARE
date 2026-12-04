@@ -62,16 +62,34 @@
  window.shareWelfareReceiptImage=async function(options){
   const button=options?.button,status=options?.status;if(button?.disabled)return;const original=button?.innerHTML;
   const phone=phoneNumber(options?.teacher?.phone),whatsappUrl=phone?'https://wa.me/'+phone:'';
-  if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.innerHTML='<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Preparing PDF…';}
+  if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.innerHTML='<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Preparing receipt…';}
   setStatus(status,'Generating official receipt JPEG…');
   try{
    const generated=await makeJpeg(options);
+   const jpegFile=new File([generated.blob],generated.fileName,{type:'image/jpeg',lastModified:Date.now()});
+   const shareData={files:[jpegFile],title:'Official Welfare Receipt',text:generated.summary};
+   const canShareFiles=typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[jpegFile]});
+   if(canShareFiles){
+    setStatus(status,'Opening the share sheet with the JPEG receipt attached…');
+    try{
+     await navigator.share(shareData);
+     setStatus(status,'JPEG receipt shared. Complete the send action in the app you selected.');
+    }catch(shareError){
+     if(shareError?.name==='AbortError'){
+      setStatus(status,'Sharing was cancelled. The JPEG receipt was not sent.');
+     }else{
+      console.error('[Welfare Receipt Image] Native file sharing failed:',shareError);
+      setStatus(status,shareError?.message||'The device could not complete JPEG file sharing. Please try again.');
+     }
+    }
+    return;
+   }
    download(generated.blob,generated.fileName);
    if(whatsappUrl){
-    setStatus(status,'JPEG receipt downloaded. Open the member’s WhatsApp chat to attach and send it.');
+    setStatus(status,'This browser does not support sharing JPEG files directly. The JPEG was downloaded; open WhatsApp and attach it to the member’s chat.');
     addLink(status,whatsappUrl,'Open WhatsApp');
    }else{
-    setStatus(status,'JPEG receipt downloaded. No valid Ghanaian member phone number is saved.');
+    setStatus(status,'This browser does not support direct JPEG file sharing. The JPEG was downloaded, but no valid Ghanaian member phone number is saved.');
    }
   }catch(error){
    console.error('[Welfare Receipt Image] Generation failed:',error);
