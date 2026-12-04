@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 window.__welfareWorkflowBundleState='loading';
-window.__welfareWorkflowBundleVersion='20261203-whatsapp-receipts-v37';
+window.__welfareWorkflowBundleVersion='20261204-workflow-loader-v131';
 const $=id=>document.getElementById(id);
 // Yield between large tenant hydration phases so touch, scroll and taps are serviced promptly.
 const yieldToBrowser=()=>new Promise(resolve=>window.setTimeout(resolve,0));
