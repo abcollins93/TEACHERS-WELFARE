@@ -2893,10 +2893,7 @@ function buildLegacyWhatsAppReceipt(teacher, kind, transaction) {
     return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(lines.join('\n'));
 }
 
-function legacyWhatsAppReceiptLink(teacher, kind, transaction) {
-    const url = buildLegacyWhatsAppReceipt(teacher, kind, transaction);
-    return url ? '<a class="legacy-whatsapp-receipt" href="' + url + '" target="_blank" rel="noopener noreferrer" aria-label="Send receipt via WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Receipt</a>' : '';
-}
+function legacyWhatsAppReceiptLink(){return '';}
 
 function legacyReceiptPdfButton(teacher,kind,transaction,index){
     const key=(String(teacher?.id||'member')+'-'+kind+'-'+index).replace(/[^A-Za-z0-9_-]/g,'');
@@ -2916,10 +2913,6 @@ function showWhatsAppReceiptToast(message, teacher, kind, transaction) {
     inner.querySelector('.legacy-whatsapp-receipt-toast')?.remove();
     inner.querySelector('.legacy-receipt-pdf-toast')?.remove();
     inner.querySelector('.legacy-receipt-status-toast')?.remove();
-    const url = buildLegacyWhatsAppReceipt(teacher, kind, transaction);
-    if (url) {
-        const link = document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.className='legacy-whatsapp-receipt legacy-whatsapp-receipt-toast';link.innerHTML='<i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Send Receipt';inner.appendChild(link);
-    }
     const pdfButton=document.createElement('button');pdfButton.type='button';pdfButton.className='legacy-receipt-pdf legacy-receipt-pdf-toast';pdfButton.innerHTML='<i class="fa-solid fa-file-image" aria-hidden="true"></i> Share Receipt PDF';
     const status=document.createElement('span');status.className='legacy-receipt-status legacy-receipt-status-toast';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     pdfButton.addEventListener('click',()=>generateLegacyReceiptPdfById(teacher.id,kind,(kind==='payout'?teacher.payouts:teacher.payments).indexOf(transaction),pdfButton,status));
