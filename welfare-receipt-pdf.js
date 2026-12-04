@@ -68,7 +68,7 @@
   try{
    const generated=await makeJpeg(options);
    const jpegFile=new File([generated.blob],generated.fileName,{type:'image/jpeg',lastModified:Date.now()});
-   const shareData={files:[jpegFile],title:'Official Welfare Receipt',text:generated.summary};
+   const shareData={files:[jpegFile],title:'Official Welfare Receipt'};
    const canShareFiles=typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[jpegFile]});
    if(canShareFiles){
     setStatus(status,'Opening the share sheet with the JPEG receipt attached…');
