@@ -1264,8 +1264,7 @@ button[onclick^="handleReversePayout"]:focus-visible{outline:3px solid rgba(225,
                         <th class="px-6 py-4">Receipt / Ref No.</th>
                         <th class="px-6 py-4">Amount Paid</th>
                         <th class="px-6 py-4">Date Paid</th>
-                        <th class="px-6 py-4">Status</th>
-                        <th class="px-6 py-4 text-right">Action</th>
+                        <th class="px-6 py-4" colspan="2">Status / Actions</th>
                     </tr>
                 </thead>
                 <tbody id="paymentTableBody" class="divide-y divide-slate-200 dark:divide-slate-800/80 font-medium">
@@ -2931,9 +2930,13 @@ function buildLegacyWhatsAppReceipt(teacher, kind, transaction) {
 
 function legacyWhatsAppReceiptLink(){return '';}
 
+function legacyReceiptStatus(teacher,kind,index){
+    const key=(String(teacher?.id||'member')+'-'+kind+'-'+index).replace(/[^A-Za-z0-9_-]/g,'');
+    return '<span class="legacy-receipt-status" id="legacy-receipt-status-'+key+'" role="status" aria-live="polite"></span>';
+}
 function legacyReceiptPdfButton(teacher,kind,transaction,index){
     const key=(String(teacher?.id||'member')+'-'+kind+'-'+index).replace(/[^A-Za-z0-9_-]/g,'');
-    return '<button type="button" class="legacy-receipt-pdf" data-legacy-receipt-pdf="'+kind+'" data-legacy-teacher="'+escapeAttr(teacher?.id||'')+'" data-legacy-index="'+index+'" data-legacy-status="legacy-receipt-status-'+key+'"><i class="fa-solid fa-file-image" aria-hidden="true"></i> Receipt PDF</button><span class="legacy-receipt-status" id="legacy-receipt-status-'+key+'" role="status" aria-live="polite"></span>';
+    return '<button type="button" class="legacy-receipt-pdf" data-legacy-receipt-pdf="'+kind+'" data-legacy-teacher="'+escapeAttr(teacher?.id||'')+'" data-legacy-index="'+index+'" data-legacy-status="legacy-receipt-status-'+key+'"><i class="fa-solid fa-file-image" aria-hidden="true"></i> Receipt PDF</button>';
 }
 async function generateLegacyReceiptPdfById(teacherId,kind,index,button,status){
     const teacher=getTeacherById(teacherId);if(!teacher)return;
@@ -2959,7 +2962,7 @@ function showWhatsAppReceiptToast(message, teacher, kind, transaction) {
     if (document.getElementById('legacy-whatsapp-receipt-style')) return;
     const style = document.createElement('style');
     style.id = 'legacy-whatsapp-receipt-style';
-    style.textContent = '.legacy-receipt-pdf{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;max-width:100%;margin:3px 5px 3px 0;padding:8px 10px;border:0;border-radius:9px;background:#10233F;color:#fff;font-size:12px;font-weight:850;line-height:1.25;white-space:nowrap;word-break:normal;overflow-wrap:normal;cursor:pointer;flex:0 0 auto}.legacy-receipt-pdf:disabled{opacity:.65;cursor:wait}.legacy-receipt-status{display:block;width:100%;max-width:100%;box-sizing:border-box;font-size:11px;line-height:1.4;white-space:normal;word-break:normal;overflow-wrap:break-word;color:#64748b}.legacy-receipt-status a{white-space:nowrap;word-break:normal;overflow-wrap:normal}.legacy-whatsapp-receipt{display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:100%;margin:3px 5px 3px 0;padding:7px 10px;border-radius:9px;background:#15803d;color:#fff!important;font-size:11px;font-weight:850;line-height:1.25;text-decoration:none!important;white-space:nowrap;word-break:normal;overflow-wrap:normal;box-shadow:0 2px 7px rgba(21,128,61,.18)}.legacy-whatsapp-receipt:hover{background:#166534}.legacy-whatsapp-receipt-toast{margin-left:8px;flex:0 0 auto}.legacy-whatsapp-receipt i{font-size:14px}@media(max-width:600px){.legacy-whatsapp-receipt{white-space:nowrap;max-width:100%}#allPaymentsBody td:last-child,#allWithdrawalsBody td:last-child,#paymentTableBody td:last-child{white-space:normal;min-width:145px}.legacy-receipt-pdf{padding:8px 10px;font-size:12px}}#toastInner{flex-wrap:wrap}';
+    style.textContent = '.legacy-row-action-group{display:inline-flex;align-items:center;gap:8px;flex-wrap:nowrap;vertical-align:middle;white-space:nowrap;max-width:100%}.legacy-receipt-pdf{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;max-width:100%;min-height:40px;margin:3px 0;padding:8px 12px;border:1px solid #14532d;border-radius:9px;background:#15803d;color:#fff!important;font-size:12px;font-weight:850;line-height:1.2;white-space:nowrap;word-break:normal;overflow-wrap:normal;cursor:pointer;flex:0 0 auto;box-shadow:0 2px 7px rgba(21,128,61,.2);transition:background-color .16s,border-color .16s,box-shadow .16s,transform .16s}.legacy-receipt-pdf i{color:#fff!important}.legacy-receipt-pdf:hover,.legacy-receipt-pdf:active{background:#166534;border-color:#14532d;color:#fff!important}.legacy-receipt-pdf:focus-visible{outline:3px solid rgba(21,128,61,.28);outline-offset:2px}.legacy-receipt-pdf:disabled{opacity:.7;cursor:wait}.legacy-receipt-status{display:block;width:100%;max-width:100%;box-sizing:border-box;margin:4px 0 0;font-size:11px;line-height:1.4;white-space:normal;word-break:normal;overflow-wrap:break-word;color:#64748b}.legacy-receipt-status a{white-space:nowrap;word-break:normal;overflow-wrap:normal}.legacy-reverse-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-height:40px;margin:3px 0;padding:8px 12px;border:1px solid #fca5a5;border-radius:9px;background:#fef2f2;color:#b91c1c;font-size:12px;font-weight:750;line-height:1.2;white-space:nowrap;flex:0 0 auto;box-shadow:0 1px 3px rgba(185,28,28,.08);transition:background-color .16s,border-color .16s,box-shadow .16s,transform .16s}.legacy-reverse-action i{color:#b91c1c!important}.legacy-reverse-action:hover,.legacy-reverse-action:active{background:#fee2e2;border-color:#fca5a5;color:#b91c1c}.legacy-reverse-action:focus-visible{outline:3px solid rgba(185,28,28,.22);outline-offset:2px}.legacy-whatsapp-receipt{display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:100%;margin:3px 5px 3px 0;padding:7px 10px;border-radius:9px;background:#15803d;color:#fff!important;font-size:11px;font-weight:850;line-height:1.25;text-decoration:none!important;white-space:nowrap;word-break:normal;overflow-wrap:normal;box-shadow:0 2px 7px rgba(21,128,61,.18)}.legacy-whatsapp-receipt:hover{background:#166534}.legacy-whatsapp-receipt-toast{margin-left:8px;flex:0 0 auto}.legacy-whatsapp-receipt i{font-size:14px}@media(max-width:600px){.legacy-row-action-group{gap:6px}.legacy-receipt-pdf,.legacy-reverse-action{min-height:36px;padding:7px 9px;font-size:11px}#allPaymentsBody td:last-child,#allWithdrawalsBody td:last-child,#paymentTableBody td:last-child{white-space:normal;min-width:0}}#toastInner{flex-wrap:wrap}';
     document.head.appendChild(style);
 })();
 document.addEventListener('click',event=>{
@@ -3455,7 +3458,7 @@ function renderMemberPaymentTable(teacher) {
     body.innerHTML = payments.map((payment, index) => {
         const origIndex = teacher.payments.indexOf(payment);
         const reverseBtn = adminLoggedIn ? `
-            <button onclick="handleReverseContribution('${escapeAttr(teacher.id)}', ${origIndex})" class="px-2.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950 dark:hover:bg-rose-900 text-rose-700 dark:text-rose-300 font-bold text-[11px] transition-all shadow-sm" title="Reverse Contribution Transaction">
+            <button onclick="handleReverseContribution('${escapeAttr(teacher.id)}', ${origIndex})" class="legacy-reverse-action" title="Reverse Contribution Transaction">
                 <i class="fa-solid fa-rotate-left mr-1"></i> Reverse
             </button>
         ` : `<span class="text-slate-400 text-[10px] italic">Admin Only</span>`;
@@ -3466,10 +3469,11 @@ function renderMemberPaymentTable(teacher) {
                 <td class="px-6 py-4 text-slate-500 font-mono text-xs">${escapeHtml(payment.reference || '-')}</td>
                 <td class="px-6 py-4 font-extrabold text-emerald-600 dark:text-emerald-400">${money(payment.amount)}</td>
                 <td class="px-6 py-4">${formatDate(payment.date)}</td>
-                <td class="px-6 py-4">
-                    <span class="inline-flex px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-[10px] font-extrabold border border-emerald-200 dark:border-emerald-900">Verified Paid</span>${legacyWhatsAppReceiptLink(teacher, 'contribution', payment)}${legacyReceiptPdfButton(teacher, 'contribution', payment, origIndex)}
+                <td class="px-6 py-4" colspan="2">
+                    <span class="inline-flex px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-[10px] font-extrabold border border-emerald-200 dark:border-emerald-900">Verified Paid</span>
+                    <span class="legacy-row-action-group">${legacyReceiptPdfButton(teacher, 'contribution', payment, origIndex)}${reverseBtn}</span>
+                    ${legacyReceiptStatus(teacher, 'contribution', origIndex)}
                 </td>
-                <td class="px-6 py-4 text-right">${reverseBtn}</td>
             </tr>
         `;
     }).join('');
@@ -3494,7 +3498,7 @@ function renderUniversalWithdrawalTable() {
 
     body.innerHTML = allPayouts.map(record => {
         const reverseBtn = adminLoggedIn ? `
-            <button onclick="handleReversePayout('${escapeAttr(record.teacher.id)}', ${record.pIndex})" class="px-2.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950 dark:hover:bg-rose-900 text-rose-700 dark:text-rose-300 font-bold text-[11px] transition-all shadow-sm" title="Reverse Payout Transaction">
+            <button onclick="handleReversePayout('${escapeAttr(record.teacher.id)}', ${record.pIndex})" class="legacy-reverse-action" title="Reverse Payout Transaction">
                 <i class="fa-solid fa-rotate-left mr-1"></i> Reverse
             </button>
         ` : `<span class="text-slate-400 text-[10px] italic">Admin Only</span>`;
@@ -3506,7 +3510,7 @@ function renderUniversalWithdrawalTable() {
                 <td class="px-6 py-4 font-semibold text-slate-600 dark:text-slate-300">${escapeHtml(record.payout.reason || '-')}</td>
                 <td class="px-6 py-4 font-black text-rose-600 dark:text-rose-400">${money(record.payout.amount)}</td>
                 <td class="px-6 py-4">${formatDate(record.payout.date)}</td>
-                <td class="px-6 py-4 text-right">${legacyWhatsAppReceiptLink(record.teacher, 'payout', record.payout)}${legacyReceiptPdfButton(record.teacher, 'payout', record.payout, record.pIndex)}${reverseBtn}</td>
+                <td class="px-6 py-4 text-right"><span class="legacy-row-action-group">${legacyReceiptPdfButton(record.teacher, 'payout', record.payout, record.pIndex)}${reverseBtn}</span>${legacyReceiptStatus(record.teacher, 'payout', record.pIndex)}</td>
             </tr>
         `;
     }).join('');
@@ -3721,7 +3725,7 @@ function renderPaymentsSection() {
 
     body.innerHTML = records.map(record => {
         const reverseBtn = adminLoggedIn ? `
-            <button onclick="handleReverseContribution('${escapeAttr(record.teacher.id)}', ${record.pIndex})" class="px-2.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950 dark:hover:bg-rose-900 text-rose-700 dark:text-rose-300 font-bold text-[11px] transition-all shadow-sm" title="Reverse Contribution">
+            <button onclick="handleReverseContribution('${escapeAttr(record.teacher.id)}', ${record.pIndex})" class="legacy-reverse-action" title="Reverse Contribution">
                 <i class="fa-solid fa-rotate-left mr-1"></i> Reverse
             </button>
         ` : `<span class="text-slate-400 text-[10px] italic">Admin Only</span>`;
@@ -3733,7 +3737,7 @@ function renderPaymentsSection() {
                 <td class="px-6 py-4 font-mono text-xs text-slate-500">${escapeHtml(record.payment.reference || '-')}</td>
                 <td class="px-6 py-4 font-black text-emerald-600 dark:text-emerald-400">${money(record.payment.amount)}</td>
                 <td class="px-6 py-4">${formatDate(record.payment.date)}</td>
-                <td class="px-6 py-4 text-right">${legacyWhatsAppReceiptLink(record.teacher, 'contribution', record.payment)}${legacyReceiptPdfButton(record.teacher, 'contribution', record.payment, record.pIndex)}${reverseBtn}</td>
+                <td class="px-6 py-4 text-right"><span class="legacy-row-action-group">${legacyReceiptPdfButton(record.teacher, 'contribution', record.payment, record.pIndex)}${reverseBtn}</span>${legacyReceiptStatus(record.teacher, 'contribution', record.pIndex)}</td>
             </tr>
         `;
     }).join('');
@@ -3763,7 +3767,7 @@ function renderWelfareSection() {
 
     body.innerHTML = records.map(record => {
         const reverseBtn = adminLoggedIn ? `
-            <button onclick="handleReversePayout('${escapeAttr(record.teacher.id)}', ${record.pIndex})" class="px-2.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950 dark:hover:bg-rose-900 text-rose-700 dark:text-rose-300 font-bold text-[11px] transition-all shadow-sm" title="Reverse Payout">
+            <button onclick="handleReversePayout('${escapeAttr(record.teacher.id)}', ${record.pIndex})" class="legacy-reverse-action" title="Reverse Payout">
                 <i class="fa-solid fa-rotate-left mr-1"></i> Reverse
             </button>
         ` : `<span class="text-slate-400 text-[10px] italic">Admin Only</span>`;
@@ -3775,7 +3779,7 @@ function renderWelfareSection() {
                 <td class="px-6 py-4 font-semibold text-slate-600 dark:text-slate-300">${escapeHtml(record.payout.reason || '-')}</td>
                 <td class="px-6 py-4 font-black text-rose-600 dark:text-rose-400">${money(record.payout.amount)}</td>
                 <td class="px-6 py-4">${formatDate(record.payout.date)}</td>
-                <td class="px-6 py-4 text-right">${legacyReceiptPdfButton(record.teacher, 'payout', record.payout, record.pIndex)}${reverseBtn}</td>
+                <td class="px-6 py-4 text-right"><span class="legacy-row-action-group">${legacyReceiptPdfButton(record.teacher, 'payout', record.payout, record.pIndex)}${reverseBtn}</span>${legacyReceiptStatus(record.teacher, 'payout', record.pIndex)}</td>
             </tr>
         `;
     }).join('');
@@ -5889,6 +5893,6 @@ body.welfare-mobile-scroll-locked{position:fixed!important;left:0!important;righ
 (()=>{const root=document.documentElement,header=document.getElementById('portalFixedHeader');if(!header)return;const measure=()=>{const height=Math.max(0,Math.ceil(header.getBoundingClientRect().height||80));root.style.setProperty('--welfare-header-clearance',height+'px');};measure();if('ResizeObserver'in window){const observer=new ResizeObserver(measure);observer.observe(header);}window.addEventListener('resize',measure,{passive:true});})();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
-<script src="./welfare-receipt-pdf.js?v=20261204-jpeg-cache-v10"></script>
+<script src="./welfare-receipt-pdf.js?v=20261204-row-actions-v11"></script>
 </body>
 </html>

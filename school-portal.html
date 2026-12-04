@@ -8480,7 +8480,7 @@ body.sidebar-open{overflow:hidden!important}
 </style>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
-<script src="./welfare-receipt-pdf.js?v=20261204-jpeg-cache-v10"></script>
+<script src="./welfare-receipt-pdf.js?v=20261204-row-actions-v11"></script>
 
 <style id="welfare-reverse-action-red-restore">
 /* Consistent crimson reversal controls in contribution and disbursement views. */
@@ -8517,5 +8517,45 @@ button[onclick^="handleReversePayout"]:focus-visible{outline:3px solid rgba(225,
 .dark #wfAdminPayoutPanel .wf-reverse-action i,.dark #wfAdminPayoutPanel button.secondary[data-wf-reverse] i,
 .dark .wf-reverse-action i,.dark button[data-wf-reverse] i{color:#fecdd3!important}
 </style>
+
+<style id="welfare-row-action-green-horizontal">
+/* Compact, aligned row actions for contribution and payout ledgers. */
+#wfAdminPayoutPanel .wf-row-action-group{display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;flex-wrap:nowrap!important;white-space:nowrap!important;vertical-align:middle;max-width:100%}
+#wfAdminPayoutPanel .wf-receipt-pdf{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;box-sizing:border-box!important;min-height:40px!important;margin:3px 0!important;padding:8px 12px!important;border:1px solid #14532d!important;border-radius:9px!important;background:#15803d!important;color:#fff!important;font-size:12px!important;font-weight:850!important;line-height:1.2!important;white-space:nowrap!important;flex:0 0 auto!important;box-shadow:0 2px 7px rgba(21,128,61,.2)!important;transition:background-color .16s,border-color .16s,box-shadow .16s,transform .16s!important}
+#wfAdminPayoutPanel .wf-receipt-pdf i{color:#fff!important}
+#wfAdminPayoutPanel .wf-receipt-pdf:hover,#wfAdminPayoutPanel .wf-receipt-pdf:active{background:#166534!important;border-color:#14532d!important;color:#fff!important}
+#wfAdminPayoutPanel .wf-receipt-pdf:focus-visible{outline:3px solid rgba(21,128,61,.28)!important;outline-offset:2px!important}
+#wfAdminPayoutPanel .wf-reverse-action,#wfAdminPayoutPanel button.secondary[data-wf-reverse]{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;box-sizing:border-box!important;min-height:40px!important;margin:3px 0!important;padding:8px 12px!important;border:1px solid #fca5a5!important;border-radius:9px!important;background:#fef2f2!important;color:#b91c1c!important;font-size:12px!important;font-weight:750!important;line-height:1.2!important;white-space:nowrap!important;flex:0 0 auto!important;box-shadow:0 1px 3px rgba(185,28,28,.08)!important;transition:background-color .16s,border-color .16s,box-shadow .16s,transform .16s!important}
+#wfAdminPayoutPanel .wf-reverse-action i,#wfAdminPayoutPanel button.secondary[data-wf-reverse] i{color:#b91c1c!important}
+#wfAdminPayoutPanel .wf-reverse-action:hover,#wfAdminPayoutPanel .wf-reverse-action:active,#wfAdminPayoutPanel button.secondary[data-wf-reverse]:hover,#wfAdminPayoutPanel button.secondary[data-wf-reverse]:active{background:#fee2e2!important;border-color:#fca5a5!important;color:#b91c1c!important}
+#wfAdminPayoutPanel .wf-reverse-action:focus-visible,#wfAdminPayoutPanel button.secondary[data-wf-reverse]:focus-visible{outline:3px solid rgba(185,28,28,.22)!important;outline-offset:2px!important}
+#wfAdminPayoutPanel .wf-receipt-pdf-status{display:block!important;width:100%!important;max-width:100%!important;margin:4px 0 0!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.4!important}
+#wfConRows td:last-child,#wfPayRows td:last-child{white-space:normal!important;min-width:0}
+@media(max-width:600px){#wfAdminPayoutPanel .wf-row-action-group{gap:6px!important}#wfAdminPayoutPanel .wf-receipt-pdf,#wfAdminPayoutPanel .wf-reverse-action,#wfAdminPayoutPanel button.secondary[data-wf-reverse]{min-height:36px!important;padding:7px 9px!important;font-size:11px!important}#wfAdminPayoutPanel .wf-payout-table-wrap table{min-width:700px}}
+</style>
+<script id="welfare-row-action-grouping">
+(function(){
+ const process=host=>{
+  if(!host)return;
+  host.querySelectorAll('tr').forEach(row=>{
+   const cell=row.querySelector('td:last-child');if(!cell||cell.querySelector('.wf-row-action-group'))return;
+   const receipt=cell.querySelector('.wf-receipt-pdf');if(!receipt)return;
+   const reverse=cell.querySelector('.wf-reverse-action,button[data-wf-reverse]');
+   const status=cell.querySelector('.wf-receipt-pdf-status');
+   const group=document.createElement('span');group.className='wf-row-action-group';
+   receipt.before(group);group.appendChild(receipt);if(reverse)group.appendChild(reverse);
+   if(status)group.after(status);
+  });
+ };
+ const start=()=>{
+  ['wfConRows','wfPayRows'].forEach(id=>{
+   const host=document.getElementById(id);if(!host)return;
+   process(host);
+   new MutationObserver(()=>process(host)).observe(host,{childList:true,subtree:true});
+  });
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
 </body>
 </html>
