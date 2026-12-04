@@ -4839,12 +4839,13 @@ try{
   }
   pendingMountedListener=attempt;
   window.addEventListener('welfare-workspace-mounted',pendingMountedListener);
-  // Section navigation is deliberately independent of the global workflow
-  // hydration promise. Existing destinations are activated synchronously by
-  // navigate(); only a genuinely absent panel waits for its own DOM insertion.
-  // The observer and mount event are notifications, not a readiness lock:
-  // slow ledger/auth hydration cannot reject or time out an otherwise usable
-  // section transition.
+  // Section navigation is independent of global workflow hydration. Existing
+  // destinations activate synchronously; only an absent panel waits briefly
+  // for its own DOM insertion or mount notification.
+  // A missing/late event must never leave the loading message on screen forever.
+  pendingNavigationTimer=window.setTimeout(()=>{
+   showFailure('This section is not available yet. Your current workspace and saved records are safe. Check your connection, then tap Retry opening this section.');
+  },12000);
   attempt();
  }
  function runProfileRefresh(task,targetId){
@@ -4896,7 +4897,18 @@ try{
   const pageTitle=document.getElementById('sectionPageTitle');
   if(pageTitle)pageTitle.textContent=titleMap[targetId]||'Dashboard';
   setActiveButton(button);
-  refreshDestination(targetId);
+  try{
+   // Reveal the locally available section first. Optional refresh work must
+   // never undo navigation or hold the visible section behind a network call.
+   refreshDestination(targetId);
+  }catch(refreshError){
+   console.warn('[School Welfare] Section opened with cached workspace state; refresh deferred:',refreshError?.message||refreshError);
+   const note=target.querySelector('.wf-profile-refresh-fallback')||document.createElement('p');
+   note.classList.add('wf-profile-refresh-fallback','muted');
+   note.setAttribute('role','status');
+   note.textContent='Your saved workspace is open. The latest details could not be refreshed while the connection is unavailable.';
+   if(!note.isConnected)target.prepend(note);
+  }
   window.__welfareActivePortalView=targetId;
   window.__welfareActivePortalTarget=target;
   window.requestAnimationFrame(()=>{
