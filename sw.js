@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_VERSION='twf-pwa-shell-v117-jpeg-share-caption';
+const CACHE_VERSION='twf-pwa-shell-v118-jpeg-cache-red-reverse';
 const STATEMENT_CACHE='twf-cached-statements-v1';
 const NETWORK_TIMEOUT_MS=8000;
 const STATIC_TIMEOUT_MS=6500;
@@ -34,7 +34,7 @@ const SHELL_ASSETS=[
  './manifest.json',
  './pwa.js',
  './school-portal-workflows.js?v=20261204-single-jpeg-whatsapp-v41',
- './welfare-receipt-pdf.js?v=20261204-direct-jpeg-share-v9',
+ './welfare-receipt-pdf.js?v=20261204-jpeg-cache-v10',
  './icons/welfare-portal.svg'
 ];
 const CDN_ASSETS=[
