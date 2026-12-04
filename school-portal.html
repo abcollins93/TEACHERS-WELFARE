@@ -3820,12 +3820,14 @@ async function waitForSchoolWorkflows(){
   const finish=()=>{
    if(settled)return;
    settled=true;
+   window.clearTimeout(deadline);
    window.removeEventListener('welfare-workflows-ready',onReady);
    window.removeEventListener('welfare-workflows-load-error',onError);
    resolve(typeof window.initSchoolWorkflows==='function');
   };
   const onReady=()=>finish();
   const onError=()=>finish();
+  const deadline=window.setTimeout(finish,20000);
   window.addEventListener('welfare-workflows-ready',onReady,{once:true});
   window.addEventListener('welfare-workflows-load-error',onError,{once:true});
   if(typeof window.initSchoolWorkflows==='function'||window.__welfareWorkflowScriptError)finish();
@@ -3986,13 +3988,30 @@ async function showDashboardInternal(attemptId){
   window.__welfareWorkflowMountPromise=workflowMount;
   // A section retry starts a new workflow generation. initSchoolWorkflows invalidates
   // any older in-flight generation, so late responses cannot overwrite the retry.
-  window.__welfareRetryWorkflowMount=async()=>{
-   const ready=await waitForSchoolWorkflows();
-   if(!ready)throw new Error(window.__welfareWorkflowScriptError||'The administrator section bundle is not ready. Check your connection and retry.');
-   const result=await window.initSchoolWorkflows(client,school,showDashboard);
-   if(result===false)throw new Error(window.__welfareWorkflowLastError?.message||'Administrator sections could not be initialized.');
-   window.__welfareWorkflowMountPromise=Promise.resolve(true);
-   return true;
+  window.__welfareRetryWorkflowMount=()=>{
+   if(window.__welfareWorkflowRetryPromise)return window.__welfareWorkflowRetryPromise;
+   const retryGeneration=(Number(window.__welfareWorkflowRetryGeneration)||0)+1;
+   window.__welfareWorkflowRetryGeneration=retryGeneration;
+   const operation=(async()=>{
+    const ready=await waitForSchoolWorkflows();
+    if(!ready)throw new Error(window.__welfareWorkflowScriptError||'The administrator section bundle is not ready. Check your connection and retry.');
+    if(window.__welfareWorkflowRetryGeneration!==retryGeneration)return false;
+    const result=await window.initSchoolWorkflows(client,school,showDashboard);
+    if(window.__welfareWorkflowRetryGeneration!==retryGeneration)return false;
+    if(result===false)throw new Error(window.__welfareWorkflowLastError?.message||'Administrator sections could not be initialized.');
+    window.__welfareWorkflowMountPromise=Promise.resolve(true);
+    return true;
+   })();
+   let retryTimer=null;
+   const retryPromise=Promise.race([operation,new Promise((_,reject)=>{
+    retryTimer=window.setTimeout(()=>reject(new Error('The workflow retry exceeded 120 seconds. Please check your connection and retry.')),120000);
+   })]).finally(()=>{
+    if(retryTimer)window.clearTimeout(retryTimer);
+    if(window.__welfareWorkflowRetryPromise===retryPromise)window.__welfareWorkflowRetryPromise=null;
+   });
+   window.__welfareWorkflowRetryPromise=retryPromise;
+   window.__welfareWorkflowMountPromise=retryPromise;
+   return retryPromise;
   };
  // The authenticated school context and dashboard shell are now ready.
  // Complete the workspace loader before starting any secondary ledger requests.
@@ -4816,7 +4835,9 @@ try{
     const activePlaceholder=pendingPlaceholder;
     let retryPromise=null;
     try{
-     // Discard any rejected/stalled mount handle before starting a fresh generation.
+     // Invalidate any timed-out retry generation before starting a fresh single-flight attempt.
+     window.__welfareWorkflowRetryGeneration=(Number(window.__welfareWorkflowRetryGeneration)||0)+1;
+     window.__welfareWorkflowRetryPromise=null;
      window.__welfareWorkflowMountPromise=null;
      retryPromise=Promise.resolve().then(nextMount);
      window.__welfareWorkflowMountPromise=retryPromise;
@@ -4897,11 +4918,13 @@ try{
    pendingNavigationTimer=window.setTimeout(()=>{
     if(sequence!==navigationSequence)return;
     attempt();
-    // Do not start a second initSchoolWorkflows generation while the first is
-    // still hydrating. A second call increments its run ID and cancels the
-    // healthy in-flight mount, causing the retry to race itself on mobile.
-    if(!document.getElementById(targetId)&&!initialMountPending)startAutomaticRetry();
-   },12000);
+    if(document.getElementById(targetId))return;
+    if(initialMountPending){
+     showFailure('The initial workflow mount did not finish within 45 seconds. Your saved records are safe. Tap Retry to start a fresh workflow generation.');
+     return;
+    }
+    startAutomaticRetry();
+   },45000);
    if(initialMountPending){
     Promise.resolve(initialMount).then(()=>{
      if(sequence!==navigationSequence)return;
