@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_VERSION='twf-pwa-shell-v106-visible-receipt-capture-validation';
+const CACHE_VERSION='twf-pwa-shell-v107-compact-jpeg-receipts';
 const STATEMENT_CACHE='twf-cached-statements-v1';
 const NETWORK_TIMEOUT_MS=8000;
 const STATIC_TIMEOUT_MS=6500;
@@ -33,8 +33,8 @@ const SHELL_ASSETS=[
  './offline.html',
  './manifest.json',
  './pwa.js',
- './school-portal-workflows.js?v=20261204-receipt-layout-v39',
- './welfare-receipt-pdf.js?v=20261204-visible-capture-v3',
+ './school-portal-workflows.js?v=20261204-jpeg-receipts-v40',
+ './welfare-receipt-pdf.js?v=20261204-compact-jpeg-v4',
  './icons/welfare-portal.svg'
 ];
 const CDN_ASSETS=[
