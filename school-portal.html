@@ -2285,29 +2285,66 @@ if(requestedCode)persistActiveTenant(requestedCode);
 // Normalize the legacy Ntonso code to the code actually registered in Supabase.
 let code=requestedCode==='NTONSO-A-0'?'NTONSO-A-01':requestedCode;
 const $=id=>document.getElementById(id);
-function setLoginRetry(message, retryAction){
- const target=$('loginError');
- if(!target)return;
+let connectionAttemptSeq=0;
+let activeConnectionController=null;
+function beginConnectionAttempt(){
+ if(activeConnectionController&&!activeConnectionController.signal.aborted)activeConnectionController.abort();
+ activeConnectionController=new AbortController();
+ connectionAttemptSeq+=1;
+ return connectionAttemptSeq;
+}
+function isCurrentConnectionAttempt(attemptId){return attemptId===connectionAttemptSeq&&!!activeConnectionController&&!activeConnectionController.signal.aborted;}
+function assertCurrentConnectionAttempt(attemptId){
+ if(!isCurrentConnectionAttempt(attemptId)){const error=new Error('This connection attempt was superseded.');error.name='AbortError';throw error;}
+}
+function connectionFailureMessage(error,fallback){
+ if(!navigator.onLine)return 'You appear to be offline. Check your internet connection, then choose Retry Connection.';
+ if(error?.name==='AbortError')return 'The previous connection attempt was cancelled. Choose Retry Connection to start again.';
+ if(/timed out|timeout/i.test(String(error?.message||'')))return 'The connection timed out. Check your internet connection and choose Retry Connection.';
+ return fallback||error?.message||'The secure school connection could not be completed. Please try again.';
+}
+function resetConnectionLoading(){
+ hidePageLoader();finishPostLoginRenderLoader?.();window.finishTenantSkeletons?.();
+ const dashboard=$('dashboard');if(dashboard)dashboard.classList.add('hidden');
+ const login=$('login');if(login)login.classList.remove('hidden');
+ const adminButton=$('loginBtn');if(adminButton){adminButton.disabled=false;adminButton.textContent='Sign in securely';}
+ const teacherButton=$('teacherLoginButton');if(teacherButton)teacherButton.disabled=false;
+ const teacherMessage=$('teacherLoginMessage');if(teacherMessage&&/Verifying teacher account|Retrying/i.test(teacherMessage.textContent||'')){teacherMessage.className='error';teacherMessage.textContent='The connection was interrupted. Check your connection and try again.';}
+}
+function setLoginRetry(message,retryAction){
+ const target=$('loginError');if(!target)return;
  target.replaceChildren(document.createTextNode(message));
- const button=document.createElement('button');
- button.type='button';
- button.textContent='Retry Connection';
- button.className='secondary';
+ const button=document.createElement('button');button.type='button';button.textContent='Retry Connection';button.className='secondary';
  button.style.cssText='display:block;width:100%;margin-top:10px;touch-action:manipulation';
  button.addEventListener('click',async()=>{
   if(button.disabled)return;
   button.disabled=true;button.textContent='Retrying…';
   try{await retryAction();}
+  catch(error){if(error?.name!=='AbortError'&&button.isConnected)target.firstChild.textContent=connectionFailureMessage(error,'The connection could not be restored. Please try again.');}
   finally{if(button.isConnected){button.disabled=false;button.textContent='Retry Connection';}}
  });
  target.appendChild(button);
 }
-function withPortalTimeout(value,ms,label){
- let timer;
- return Promise.race([
-  Promise.resolve(value),
-  new Promise((_,reject)=>{timer=window.setTimeout(()=>reject(new Error(label||'This request took too long. Please try again.')),ms);})
- ]).finally(()=>{if(timer)window.clearTimeout(timer);});
+function withPortalTimeout(value,ms,label,attemptId=connectionAttemptSeq){
+ const controller=activeConnectionController;
+ if(attemptId!==connectionAttemptSeq||!controller||controller.signal.aborted){const error=new Error('This connection attempt was superseded.');error.name='AbortError';return Promise.reject(error);}
+ let timer,abortHandler;
+ try{if(value&&typeof value.abortSignal==='function')value=value.abortSignal(controller.signal);}catch(_){}
+ const request=Promise.resolve(value);
+ const interrupted=new Promise((_,reject)=>{
+  abortHandler=()=>{const error=new Error('This connection attempt was cancelled.');error.name='AbortError';reject(error);};
+  controller.signal.addEventListener('abort',abortHandler,{once:true});
+ });
+ const timeout=new Promise((_,reject)=>{
+  timer=window.setTimeout(()=>{
+   if(isCurrentConnectionAttempt(attemptId))controller.abort();
+   const error=new Error(label||'This request took too long. Please try again.');error.code='PORTAL_TIMEOUT';reject(error);
+  },ms);
+ });
+ return Promise.race([request,interrupted,timeout]).then(result=>{assertCurrentConnectionAttempt(attemptId);return result;}).finally(()=>{
+  if(timer)window.clearTimeout(timer);
+  if(abortHandler)controller.signal.removeEventListener('abort',abortHandler);
+ });
 }
 const pageLoader=$('page-loader');
 let pageLoaderTimer;
@@ -2401,50 +2438,63 @@ const money=n=>Number(n||0).toLocaleString('en-GH',{minimumFractionDigits:2,maxi
 $('codeLabel').textContent=code||'Missing school code';
 // Verify the platform directory status before enabling either administrator or teacher sign-in.
 let gatewayAccessBlocked=false;
-function blockTenantAccess(title, message){
- gatewayAccessBlocked=true;
- $('loginSchoolName').textContent=title;
- setLoginRetry(message,async()=>{
-  gatewayAccessBlocked=false;
-  ['loginBtn','teacherLoginButton','forgotPassword','teacherForgotPassword'].forEach(id=>{const el=$(id);if(el)el.disabled=false;});
-  ['email','password','teacherStaffId','teacherPassword'].forEach(id=>{const el=$(id);if(el)el.disabled=false;});
-  await loadGatewayIdentity();
-  if(!gatewayAccessBlocked){const {data:{session}}=await client.auth.getSession();if(session?.user)await showDashboard();}
- });
+async function retryConnection(){
+ const attemptId=beginConnectionAttempt();
+ gatewayAccessBlocked=false;resetConnectionLoading();
+ ['loginBtn','teacherLoginButton','forgotPassword','teacherForgotPassword'].forEach(id=>{const el=$(id);if(el)el.disabled=false;});
+ ['email','password','teacherStaffId','teacherPassword'].forEach(id=>{const el=$(id);if(el)el.disabled=false;});
+ $('loginError').textContent='Checking your school connection…';
+ try{
+  await loadGatewayIdentity(attemptId);assertCurrentConnectionAttempt(attemptId);
+  if(gatewayAccessBlocked)return false;
+  const {data:{session},error}=await withPortalTimeout(client.auth.getSession(),12000,'Session restoration timed out. Check your connection and retry.',attemptId);
+  assertCurrentConnectionAttempt(attemptId);
+  if(error)throw error;
+  if(session?.user)return await showDashboard(attemptId);
+  $('loginError').textContent='Your school connection is ready. You can now sign in securely.';
+  return true;
+ }catch(error){
+  if(error?.name==='AbortError')return false;
+  if(isCurrentConnectionAttempt(attemptId)){
+   resetConnectionLoading();
+   setLoginRetry(connectionFailureMessage(error,'The school connection could not be verified. Please try again.'),retryConnection);
+  }
+  return false;
+ }
+}
+function blockTenantAccess(title,message){
+ gatewayAccessBlocked=true;$('loginSchoolName').textContent=title;
+ setLoginRetry(connectionFailureMessage(null,message),retryConnection);
  ['loginBtn','teacherLoginButton','forgotPassword','teacherForgotPassword'].forEach(id=>{const el=$(id);if(el)el.disabled=true;});
  ['email','password','teacherStaffId','teacherPassword'].forEach(id=>{const el=$(id);if(el)el.disabled=true;});
- $('login')?.classList.remove('hidden');
- $('dashboard')?.classList.add('hidden');
+ $('login')?.classList.remove('hidden');$('dashboard')?.classList.add('hidden');
 }
-async function loadGatewayIdentity(){
- // A missing URL code may still be resolved from the authenticated administrator's
- // verified school assignment after sign-in; do not prematurely block that flow.
- if(!code)return;
- const {data:directory,error:directoryError}=await withPortalTimeout(client.from('platform_schools').select('name,status').eq('school_code',code).maybeSingle(),15000,'School gateway verification timed out. Please reload the school link and try again.');
- if(directoryError||!directory){
-  blockTenantAccess('School gateway unavailable','This school’s access status could not be verified. For security, sign-in is blocked. Please contact the platform administrator.');
-  return;
+async function loadGatewayIdentity(attemptId=connectionAttemptSeq){
+ assertCurrentConnectionAttempt(attemptId);
+ if(!code)return true;
+ try{
+  const {data:directory,error:directoryError}=await withPortalTimeout(client.from('platform_schools').select('name,status').eq('school_code',code).maybeSingle(),15000,'School gateway verification timed out. Please check your connection and retry.',attemptId);
+  assertCurrentConnectionAttempt(attemptId);
+  if(directoryError||!directory)throw new Error('The school access directory could not be reached. Your dashboard remains protected.');
+  if(String(directory.status).toLowerCase()!=='active'){blockTenantAccess('School account suspended','Access to this school portal is suspended. Please contact your platform administrator.');return false;}
+  const name=String(directory.name||'').trim();if(!name)throw new Error('The school identity could not be verified. Your dashboard remains protected.');
+  $('brand').textContent=name;$('loginSchoolName').textContent=name;$('documentTitle').textContent=name+' | Teachers Welfare Fund';
+  if(typeof window.updateWelfarePwaTenant==='function')window.updateWelfarePwaTenant(name,code);
+  gatewayAccessBlocked=false;return true;
+ }catch(error){
+  if(error?.name==='AbortError')throw error;
+  if(isCurrentConnectionAttempt(attemptId))blockTenantAccess('School gateway unavailable',connectionFailureMessage(error,'The school access status could not be verified. Your dashboard remains protected.'));
+  throw error;
  }
- if(String(directory.status).toLowerCase()!=='active'){
-  blockTenantAccess('School account suspended','Access to this school portal has been suspended. Administrator and teacher sign-in are disabled. Please contact your platform administrator.');
-  return;
- }
- const name=String(directory.name||'').trim();if(!name){blockTenantAccess('School gateway unavailable','The school identity could not be verified. Sign-in is blocked.');return;}
- $('brand').textContent=name;$('loginSchoolName').textContent=name;$('documentTitle').textContent=name+' | Teachers Welfare Fund';
- if(typeof window.updateWelfarePwaTenant==='function')window.updateWelfarePwaTenant(name,code);
 }
-tenantIdentityReady=loadGatewayIdentity().catch(error=>{
- console.warn('[School Welfare] Tenant identity check failed safely:',error?.message||error);
- blockTenantAccess('School gateway unavailable','We could not verify this school’s access status in time. Reload the school link or contact the platform administrator.');
+const startupConnectionAttemptId=beginConnectionAttempt();
+tenantIdentityReady=loadGatewayIdentity(startupConnectionAttemptId).catch(error=>{
+ if(error?.name!=='AbortError'&&isCurrentConnectionAttempt(startupConnectionAttemptId))console.warn('[School Welfare] Tenant identity check failed safely:',error?.message||error);
+ return false;
 });
 // Start the deadline only after tenantIdentityReady has been assigned. The
 // previous code timed the initial, already-resolved placeholder promise.
-tenantIdentityDeadline=withPortalTimeout(
- tenantIdentityReady,15000,'Tenant identity initialization timed out.'
-).catch(error=>{
- console.warn('[School Welfare] Tenant identity initialization recovered:',error?.message||error);
- blockTenantAccess('School gateway unavailable','We could not verify this school’s access status in time. Reload the school link or contact the platform administrator.');
-});
+tenantIdentityDeadline=tenantIdentityReady;
 // Visual readiness is independent of network-backed tenant verification.
 // The gateway can be displayed immediately; auth and directory checks still
 // run before any protected dashboard data is revealed.
