@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_VERSION='twf-pwa-shell-v120-live-row-actions';
+const CACHE_VERSION='twf-pwa-shell-v121-workspace-loading-guardrails';
 const STATEMENT_CACHE='twf-cached-statements-v1';
 const NETWORK_TIMEOUT_MS=8000;
 const STATIC_TIMEOUT_MS=6500;
@@ -61,7 +61,8 @@ self.addEventListener('install',event=>{
      }catch(error){console.warn('[Welfare PWA] Shell asset deferred:',path,error?.message||error);}
    }));
    // CDN assets are cached on demand and never block service-worker install.
-   await self.skipWaiting();
+   // Do not force-activate over open tabs: the browser waits until the old
+   // shell is no longer in use, then activate() removes superseded shell caches.
  })());
 });
 self.addEventListener('activate',event=>{
