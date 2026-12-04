@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_VERSION='twf-pwa-shell-v131-workflow-loader-recovery';
+const CACHE_VERSION='twf-pwa-shell-v132-workflow-syntax-fix';
 const STATEMENT_CACHE='twf-cached-statements-v1';
 const NETWORK_TIMEOUT_MS=8000;
 const STATIC_TIMEOUT_MS=6500;
@@ -33,7 +33,7 @@ const SHELL_ASSETS=[
  './offline.html',
  './manifest.json',
  './pwa.js',
- './school-portal-workflows.js?v=20261204-workflow-loader-v131',
+ './school-portal-workflows.js?v=20261204-workflow-syntax-fix-v132',
  './welfare-receipt-pdf.js?v=20261204-row-actions-v11',
  './icons/welfare-portal.svg'
 ];

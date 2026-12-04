@@ -3858,7 +3858,7 @@ function loadSchoolWorkflowBundle(forceReload=false){
   };
   script.onerror=()=>finish(new Error('Workflow bundle could not be downloaded. Check your connection and retry.'));
   timer=window.setTimeout(()=>{script.remove();finish(new Error('Workflow bundle initialization timed out after 25 seconds. Check your connection and retry.'));},25000);
-  const version='20261204-workflow-loader-v131';
+  const version='20261204-workflow-syntax-fix-v132';
   script.src='./school-portal-workflows.js?v='+version+(forceReload?'&retry='+Date.now():'');
   document.head.appendChild(script);
  });
