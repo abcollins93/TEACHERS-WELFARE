@@ -45,8 +45,9 @@
   return value;
  };
  const makeJpeg=async options=>{
-  const built=buildTemplate(options),node=built.node,key=receiptCacheKey(options),cached=receiptJpegCache.get(key);
+  const key=receiptCacheKey(options),cached=receiptJpegCache.get(key);
   if(cached)return cached;
+  const built=buildTemplate(options),node=built.node;
   if(typeof window.html2canvas!=='function')throw new Error('The receipt image renderer has not finished loading. Refresh the portal and try again.');
   document.body.appendChild(node);
   try{
