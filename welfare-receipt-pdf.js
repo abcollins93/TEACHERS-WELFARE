@@ -77,6 +77,15 @@
     }catch(shareError){
      if(shareError?.name==='AbortError'){
       setStatus(status,'Sharing was cancelled. The JPEG receipt was not sent.');
+     }else if(shareError?.name==='NotAllowedError'||/user[ -]?gesture/i.test(String(shareError?.message||''))){
+      console.warn('[Welfare Receipt Image] Native sharing lost its user-gesture window; downloading the JPEG instead.',shareError);
+      download(generated.blob,generated.fileName);
+      if(whatsappUrl){
+       setStatus(status,'Browser gesture window expired before sharing. The JPEG was downloaded; open WhatsApp and attach it to the member’s chat.');
+       addLink(status,whatsappUrl,'Open WhatsApp');
+      }else{
+       setStatus(status,'Browser gesture window expired before sharing. The JPEG was downloaded; no valid Ghanaian member phone number is saved.');
+      }
      }else{
       console.error('[Welfare Receipt Image] Native file sharing failed:',shareError);
       setStatus(status,shareError?.message||'The device could not complete JPEG file sharing. Please try again.');
