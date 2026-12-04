@@ -1207,7 +1207,7 @@ try {
 
         <button onclick="downloadPDF()"
                 class="w-full md:w-auto px-6 py-3.5 bg-gradient-to-r from-sdaNavy-900 to-sapphire-600 hover:from-sdaNavy-700 hover:to-sapphire-700 text-white text-xs font-extrabold rounded-xl shadow-lg shadow-sdaNavy-900/20 flex items-center justify-center gap-2.5 transition-all transform active:scale-95">
-            <i class="fa-solid fa-file-pdf text-amber-400 text-base"></i>
+            <i class="fa-solid fa-file-image text-amber-400 text-base"></i>
             Download Official Statement
         </button>
     </div>
@@ -1276,7 +1276,7 @@ try {
         </div>
         <div class="flex items-center gap-3">
             <button onclick="downloadPDF()" class="px-4 py-2.5 bg-sdaNavy-900 hover:bg-sdaNavy-700 text-white text-xs font-extrabold rounded-xl shadow-md transition-all flex items-center gap-2">
-                <i class="fa-solid fa-file-pdf text-amber-400"></i> Print / Download Profile Statement
+                <i class="fa-solid fa-file-image text-amber-400"></i> Print / Download Profile Statement
             </button>
         </div>
     </div>
@@ -1572,7 +1572,7 @@ try {
 
                 <button onclick="downloadPDF()"
                         class="w-full py-3.5 rounded-xl bg-sdaNavy-900 hover:bg-sdaNavy-700 text-white font-extrabold text-xs shadow-lg shadow-sdaNavy-900/20 flex items-center justify-center gap-2 transition-all">
-                    <i class="fa-solid fa-file-pdf text-amber-400 text-sm"></i>
+                    <i class="fa-solid fa-file-image text-amber-400 text-sm"></i>
                     <span>Download Member Statement</span>
                 </button>
             </div>
@@ -1599,7 +1599,7 @@ try {
                 <button id="monthlySummaryButton"
                         onclick="downloadMonthlySummaryPDF()"
                         class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 opacity-50 cursor-not-allowed transition-all" disabled>
-                    <i class="fa-solid fa-file-pdf text-sm"></i>
+                    <i class="fa-solid fa-file-image text-sm"></i>
                     <span>Download Monthly Summary (Admin)</span>
                 </button>
             </div>
@@ -1620,7 +1620,7 @@ try {
             <button id="fundSummaryButton"
                     onclick="downloadFundSummaryPDF()"
                     class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 opacity-50 cursor-not-allowed transition-all" disabled>
-                <i class="fa-solid fa-file-pdf text-sm"></i>
+                <i class="fa-solid fa-file-image text-sm"></i>
                 <span>Download Complete Summary (Admin)</span>
             </button>
         </div>
@@ -2900,7 +2900,7 @@ function legacyWhatsAppReceiptLink(teacher, kind, transaction) {
 
 function legacyReceiptPdfButton(teacher,kind,transaction,index){
     const key=(String(teacher?.id||'member')+'-'+kind+'-'+index).replace(/[^A-Za-z0-9_-]/g,'');
-    return '<button type="button" class="legacy-receipt-pdf" data-legacy-receipt-pdf="'+kind+'" data-legacy-teacher="'+escapeAttr(teacher?.id||'')+'" data-legacy-index="'+index+'" data-legacy-status="legacy-receipt-status-'+key+'"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Receipt PDF</button><span class="legacy-receipt-status" id="legacy-receipt-status-'+key+'" role="status" aria-live="polite"></span>';
+    return '<button type="button" class="legacy-receipt-pdf" data-legacy-receipt-pdf="'+kind+'" data-legacy-teacher="'+escapeAttr(teacher?.id||'')+'" data-legacy-index="'+index+'" data-legacy-status="legacy-receipt-status-'+key+'"><i class="fa-solid fa-file-image" aria-hidden="true"></i> Receipt PDF</button><span class="legacy-receipt-status" id="legacy-receipt-status-'+key+'" role="status" aria-live="polite"></span>';
 }
 async function generateLegacyReceiptPdfById(teacherId,kind,index,button,status){
     const teacher=getTeacherById(teacherId);if(!teacher)return;
@@ -2920,7 +2920,7 @@ function showWhatsAppReceiptToast(message, teacher, kind, transaction) {
     if (url) {
         const link = document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.className='legacy-whatsapp-receipt legacy-whatsapp-receipt-toast';link.innerHTML='<i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Send Receipt';inner.appendChild(link);
     }
-    const pdfButton=document.createElement('button');pdfButton.type='button';pdfButton.className='legacy-receipt-pdf legacy-receipt-pdf-toast';pdfButton.innerHTML='<i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Share Receipt PDF';
+    const pdfButton=document.createElement('button');pdfButton.type='button';pdfButton.className='legacy-receipt-pdf legacy-receipt-pdf-toast';pdfButton.innerHTML='<i class="fa-solid fa-file-image" aria-hidden="true"></i> Share Receipt PDF';
     const status=document.createElement('span');status.className='legacy-receipt-status legacy-receipt-status-toast';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     pdfButton.addEventListener('click',()=>generateLegacyReceiptPdfById(teacher.id,kind,(kind==='payout'?teacher.payouts:teacher.payments).indexOf(transaction),pdfButton,status));
     inner.appendChild(pdfButton);inner.appendChild(status);
@@ -4642,12 +4642,12 @@ function updateAdminInterface() {
     if (adminLoggedIn) {
         summaryButton.classList.remove('opacity-50', 'cursor-not-allowed');
         summaryButton.disabled = false;
-        summaryButton.innerHTML = '<i class="fa-solid fa-file-pdf mr-2"></i><span>Download Complete Summary (Admin)</span>';
+        summaryButton.innerHTML = '<i class="fa-solid fa-file-image mr-2"></i><span>Download Complete Summary (Admin)</span>';
         summaryText.textContent = 'Administrator access is active. You can generate the complete fund report.';
 
         monthlySummaryButton.classList.remove('opacity-50', 'cursor-not-allowed');
         monthlySummaryButton.disabled = false;
-        monthlySummaryButton.innerHTML = '<i class="fa-solid fa-file-pdf mr-2"></i><span>Download Monthly Summary (Admin)</span>';
+        monthlySummaryButton.innerHTML = '<i class="fa-solid fa-file-image mr-2"></i><span>Download Monthly Summary (Admin)</span>';
         monthlySummaryAccessText.textContent = 'Administrator access active. Select target month to generate report.';
 
         if (statementSelect) statementSelect.disabled = false;
@@ -4664,12 +4664,12 @@ function updateAdminInterface() {
     } else {
         summaryButton.classList.add('opacity-50', 'cursor-not-allowed');
         summaryButton.disabled = true;
-        summaryButton.innerHTML = '<i class="fa-solid fa-file-pdf mr-2"></i><span>Download Complete Summary (Admin)</span>';
+        summaryButton.innerHTML = '<i class="fa-solid fa-file-image mr-2"></i><span>Download Complete Summary (Admin)</span>';
         summaryText.textContent = 'This report is available to the Administrator only.';
 
         monthlySummaryButton.classList.add('opacity-50', 'cursor-not-allowed');
         monthlySummaryButton.disabled = true;
-        monthlySummaryButton.innerHTML = '<i class="fa-solid fa-file-pdf mr-2"></i><span>Download Monthly Summary (Admin)</span>';
+        monthlySummaryButton.innerHTML = '<i class="fa-solid fa-file-image mr-2"></i><span>Download Monthly Summary (Admin)</span>';
         monthlySummaryAccessText.textContent = 'Available to Administrator only. Select target month below.';
 
         if (statementSelect) statementSelect.disabled = true;
@@ -5859,6 +5859,7 @@ body.welfare-mobile-scroll-locked{position:fixed!important;left:0!important;righ
 <script id="measure-welfare-fixed-header-clearance">
 (()=>{const root=document.documentElement,header=document.getElementById('portalFixedHeader');if(!header)return;const measure=()=>{const height=Math.max(0,Math.ceil(header.getBoundingClientRect().height||80));root.style.setProperty('--welfare-header-clearance',height+'px');};measure();if('ResizeObserver'in window){const observer=new ResizeObserver(measure);observer.observe(header);}window.addEventListener('resize',measure,{passive:true});})();
 </script>
-<script src="./welfare-receipt-pdf.js?v=20261204-visible-capture-v3"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
+<script src="./welfare-receipt-pdf.js?v=20261204-compact-jpeg-v4"></script>
 </body>
 </html>
