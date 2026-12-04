@@ -3979,6 +3979,16 @@ async function showDashboardInternal(attemptId){
     return false;
   });
   window.__welfareWorkflowMountPromise=workflowMount;
+  // A section retry starts a new workflow generation. initSchoolWorkflows invalidates
+  // any older in-flight generation, so late responses cannot overwrite the retry.
+  window.__welfareRetryWorkflowMount=async()=>{
+   const ready=await waitForSchoolWorkflows();
+   if(!ready)throw new Error(window.__welfareWorkflowScriptError||'The administrator section bundle is not ready. Check your connection and retry.');
+   const result=await window.initSchoolWorkflows(client,school,showDashboard);
+   if(result===false)throw new Error(window.__welfareWorkflowLastError?.message||'Administrator sections could not be initialized.');
+   window.__welfareWorkflowMountPromise=Promise.resolve(true);
+   return true;
+  };
  // The authenticated school context and dashboard shell are now ready.
  // Complete the workspace loader before starting any secondary ledger requests.
  window.finishTenantSkeletons?.();
@@ -4633,6 +4643,8 @@ try{
   wfPayoutPanel:'wfAdminPayoutPanel'
  };
  let navigationSequence=0;
+ // Every section open/retry owns a generation token; stale observers and promises are ignored.
+ let sectionAttemptId=0;
  let pendingObserver=null;
  let pendingPlaceholder=null;
  let pendingMountedListener=null;
@@ -4767,8 +4779,38 @@ try{
   clearPendingNavigation();
   const showFailure=(message)=>{
    if(sequence!==navigationSequence||!placeholder.isConnected)return;
-   clearPendingNavigation();placeholder.innerHTML='';
+   clearPendingNavigation();button.dataset.sectionOpenFailed='true';placeholder.replaceChildren();
    const note=document.createElement('p');note.className='muted';note.setAttribute('role','alert');note.textContent=message;placeholder.appendChild(note);
+   const retry=document.createElement('button');retry.type='button';retry.className='secondary';retry.textContent='Retry opening this section';
+   retry.addEventListener('click',async()=>{
+    if(sequence!==navigationSequence||!placeholder.isConnected)return;
+    const nextAttempt=++sectionAttemptId;navigationSequence=nextAttempt;
+    showPendingDestination(button,targetId,nextAttempt);
+    const nextMount=window.__welfareRetryWorkflowMount;
+    if(typeof nextMount!=='function'){
+     const activePlaceholder=pendingPlaceholder;
+     if(activePlaceholder&&activePlaceholder.isConnected){activePlaceholder.replaceChildren();const warning=document.createElement('p');warning.className='muted';warning.setAttribute('role','alert');warning.textContent='Section retry is not available yet. Please refresh the portal and try again.';activePlaceholder.appendChild(warning);}
+     return;
+    }
+    const activePlaceholder=pendingPlaceholder;
+    try{
+     const retryPromise=Promise.resolve().then(nextMount);
+     window.__welfareWorkflowMountPromise=retryPromise;
+     const result=await retryPromise;
+     if(nextAttempt!==navigationSequence)return;
+     if(result===false)throw new Error('The administrator sections could not be initialized.');
+     const target=document.getElementById(targetId);
+     if(target){clearPendingNavigation();activePlaceholder?.remove();if(pendingPlaceholder===activePlaceholder)pendingPlaceholder=null;activateDestination(button,targetId,target,nextAttempt);}
+     else if(activePlaceholder?.isConnected){
+      activePlaceholder.replaceChildren();const warning=document.createElement('p');warning.className='muted';warning.setAttribute('role','alert');warning.textContent='The section data is ready, but its panel is not available yet. Tap Retry to start a fresh attempt.';activePlaceholder.appendChild(warning);
+     }
+    }catch(retryError){
+     if(nextAttempt!==navigationSequence)return;
+     const current=pendingPlaceholder;
+     if(current?.isConnected){clearPendingNavigation();current.replaceChildren();const warning=document.createElement('p');warning.className='muted';warning.setAttribute('role','alert');warning.textContent='This section could not be refreshed: '+String(retryError?.message||'Please check your connection and retry.') ;current.appendChild(warning);}
+    }
+   });
+   placeholder.appendChild(retry);
   };
   const attempt=()=>{
    if(sequence!==navigationSequence){
@@ -4863,10 +4905,10 @@ try{
    if(!target.hasAttribute('tabindex'))target.setAttribute('tabindex','-1');
    target.focus({preventScroll:true});
   }
-  button.dataset.mountAttempts='0';
+  button.dataset.mountAttempts='0';button.dataset.sectionOpenFailed='false';
  }
  function navigate(button){
-  const sequence=++navigationSequence;
+  const sequence=++sectionAttemptId;navigationSequence=sequence;
   if(pendingObserver){pendingObserver.disconnect();pendingObserver=null;}
   if(pendingMountedListener){window.removeEventListener('welfare-workspace-mounted',pendingMountedListener);pendingMountedListener=null;}
   if(pendingPlaceholder){pendingPlaceholder.remove();pendingPlaceholder=null;}
@@ -4891,6 +4933,13 @@ try{
   if(!targetId){
    console.warn('[School Welfare] Sidebar item has no destination:',button);
    return;
+  }
+  // If this section previously timed out, a second tap starts a new workflow
+  // generation instead of subscribing to the stale promise that already stalled.
+  const restartFailedAttempt=button.dataset.sectionOpenFailed==='true';
+  button.dataset.sectionOpenFailed='false';
+  if(restartFailedAttempt&&typeof window.__welfareRetryWorkflowMount==='function'){
+   window.__welfareWorkflowMountPromise=Promise.resolve().then(()=>window.__welfareRetryWorkflowMount());
   }
   // Wait for the authenticated workflow mount to insert its real destination.
   // A MutationObserver replaces repeated timers and synthetic click recursion.
