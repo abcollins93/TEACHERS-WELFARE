@@ -1049,17 +1049,26 @@ window.initSchoolWorkflows=async function(client,school,refresh){
   const requestedCodeRaw=String(new URLSearchParams(location.search).get('c')||'').trim().toUpperCase();
   const requestedCode=requestedCodeRaw==='NTONSO-A-0'?'NTONSO-A-01':requestedCodeRaw;
   if(requestedCode&&requestedCode!==workflowSchoolCode)throw new Error('The signed-in school does not match this gateway link. Sign in through the correct school URL.');
-  const sessionResult=await awaitWorkflowAuth(client.auth.getSession(),15000,'Administrator session restoration timed out.');
-  if(!isCurrentWorkflowRun())return false;
-  if(sessionResult?.error)throw new Error('Administrator session restoration failed: '+(sessionResult.error.message||'Please sign in again.'));
-  let session=sessionResult?.data?.session||null;
-  if(session?.access_token&&Number(session.expires_at||0)>0&&Number(session.expires_at)*1000<Date.now()+60000){const refreshed=await awaitWorkflowAuth(client.auth.refreshSession(),15000,'Administrator session refresh timed out.');if(refreshed?.error||!refreshed?.data?.session?.access_token)throw new Error('Administrator session expired and could not be refreshed. Sign in again.');session=refreshed.data.session;}
-  if(!session?.access_token)throw new Error('No active administrator session is available to load school records. Sign in again.');
-  const identity=await awaitWorkflowAuth(client.auth.getUser(),15000,'Administrator identity verification timed out.');
-  if(!isCurrentWorkflowRun())return false;
-  if(identity?.error||!identity?.data?.user||String(identity.data.user.id)!==String(session.user?.id||''))throw new Error('The administrator session identity could not be verified. Sign in again.');
-  workflowUserId=String(identity.data.user.id);
-  workflowAdminIdentity=identity.data.user;
+  const verifiedContext=window.__welfareVerifiedAdminContext;
+  const verifiedContextFresh=!!verifiedContext&&String(verifiedContext.userId||'')===String(window.__welfareAdminSessionUserId||'')&&String(verifiedContext.schoolId||'')===workflowSchoolKey&&Number.isFinite(Number(verifiedContext.verifiedAt))&&(Date.now()-Number(verifiedContext.verifiedAt))>=0&&(Date.now()-Number(verifiedContext.verifiedAt))<10*60*1000;
+  if(verifiedContextFresh){
+   // showDashboard has already verified the active auth user and the RLS-scoped
+   // school record. Repeating getSession/getUser here delayed every first section.
+   workflowUserId=String(verifiedContext.userId);
+   workflowAdminIdentity=window.__welfareAdminSessionUser||null;
+  }else{
+   const sessionResult=await awaitWorkflowAuth(client.auth.getSession(),15000,'Administrator session restoration timed out.');
+   if(!isCurrentWorkflowRun())return false;
+   if(sessionResult?.error)throw new Error('Administrator session restoration failed: '+(sessionResult.error.message||'Please sign in again.'));
+   let session=sessionResult?.data?.session||null;
+   if(session?.access_token&&Number(session.expires_at||0)>0&&Number(session.expires_at)*1000<Date.now()+60000){const refreshed=await awaitWorkflowAuth(client.auth.refreshSession(),15000,'Administrator session refresh timed out.');if(refreshed?.error||!refreshed?.data?.session?.access_token)throw new Error('Administrator session expired and could not be refreshed. Sign in again.');session=refreshed.data.session;}
+   if(!session?.access_token)throw new Error('No active administrator session is available to load school records. Sign in again.');
+   const identity=await awaitWorkflowAuth(client.auth.getUser(),15000,'Administrator identity verification timed out.');
+   if(!isCurrentWorkflowRun())return false;
+   if(identity?.error||!identity?.data?.user||String(identity.data.user.id)!==String(session.user?.id||''))throw new Error('The administrator session identity could not be verified. Sign in again.');
+   workflowUserId=String(identity.data.user.id);
+   workflowAdminIdentity=identity.data.user;
+  }
   window.__welfareWorkflowAdminIdentity=workflowAdminIdentity;
   if(window.__welfareAdminSessionUserId&&String(window.__welfareAdminSessionUserId)!==workflowUserId)throw new Error('The active administrator account changed. Refresh the portal before continuing.');
  if(workflowSchoolKey&&window.__welfareWorkflowReadySchoolId===workflowSchoolKey&&window.__welfareWorkflowReadyUserId===workflowUserId&&$('workflows')&&$('wfAdminPanel')&&$('teacherProfileViewer')&&$('schoolTeachers')&&$('wfAdminContributionPanel')&&$('wfAdminPayoutPanel'))return true;
@@ -1087,6 +1096,11 @@ window.initSchoolWorkflows=async function(client,school,refresh){
  const existingWorkflows=$('workflows');const retainedRoster=$('schoolTeachers');const overview=$('schoolOverview');if(existingWorkflows&&retainedRoster&&existingWorkflows.contains(retainedRoster)&&overview?.parentElement)overview.parentElement.insertBefore(retainedRoster,overview.nextElementSibling);retainedRoster?.querySelector('#wfTeacherRegisterPanel')?.remove();if(existingWorkflows)existingWorkflows.remove();
  workflowStage='administrator section construction';
  addUI();
+ // Section panels now exist. Signal the router immediately so navigation can
+ // reveal the requested panel while tenant ledgers hydrate in the background.
+ window.__welfareWorkflowUiMounted=true;
+ window.__welfareSyncSidebarNavigation?.();
+ window.dispatchEvent(new CustomEvent('welfare-workspace-mounted',{detail:{schoolId:workflowSchoolKey,schoolCode:workflowSchoolCode,uiOnly:true}}));
  // Re-render shared dashboard charts after the Admin hub exists, so the Admin-only
  // chart exclusion is applied even if the first chart render ran during early hydration.
  if(window.__welfareFinancialChartPending){window.__welfareSetRoleMarker?.('admin');window.__welfareRenderFinancialCharts?.(window.__welfareFinancialChartPending,'admin');}

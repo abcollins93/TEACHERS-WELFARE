@@ -3944,6 +3944,11 @@ async function showDashboardInternal(attemptId){
    $('login').classList.remove('hidden');$('dashboard').classList.add('hidden');return;
  }
  window.__welfareAdminSessionUserId=String(user.id||'');
+ // This identity and tenant were verified by showDashboard immediately above.
+ // Let the workflow bundle reuse that short-lived proof instead of repeating
+ // slow auth/session network checks before it can construct section markup.
+ window.__welfareAdminSessionUser=user;
+ window.__welfareVerifiedAdminContext={userId:String(user.id||''),schoolId:String(school.id||''),verifiedAt:Date.now()};
  window.__welfareCurrentSchool=school;
  setHeaderProfile(user, user.user_metadata?.full_name || user.user_metadata?.name || user.email || 'School Administrator', 'School Administrator', user.user_metadata?.avatar_url || user.user_metadata?.picture || null);
  setTenantFooter(school);
@@ -4793,8 +4798,11 @@ try{
      return;
     }
     const activePlaceholder=pendingPlaceholder;
+    let retryPromise=null;
     try{
-     const retryPromise=Promise.resolve().then(nextMount);
+     // Discard any rejected/stalled mount handle before starting a fresh generation.
+     window.__welfareWorkflowMountPromise=null;
+     retryPromise=Promise.resolve().then(nextMount);
      window.__welfareWorkflowMountPromise=retryPromise;
      const result=await retryPromise;
      if(nextAttempt!==navigationSequence)return;
@@ -4805,6 +4813,7 @@ try{
       activePlaceholder.replaceChildren();const warning=document.createElement('p');warning.className='muted';warning.setAttribute('role','alert');warning.textContent='The section data is ready, but its panel is not available yet. Tap Retry to start a fresh attempt.';activePlaceholder.appendChild(warning);
      }
     }catch(retryError){
+     if(window.__welfareWorkflowMountPromise===retryPromise)window.__welfareWorkflowMountPromise=null;
      if(nextAttempt!==navigationSequence)return;
      const current=pendingPlaceholder;
      if(current?.isConnected){clearPendingNavigation();current.replaceChildren();const warning=document.createElement('p');warning.className='muted';warning.setAttribute('role','alert');warning.textContent='This section could not be refreshed: '+String(retryError?.message||'Please check your connection and retry.') ;current.appendChild(warning);}
