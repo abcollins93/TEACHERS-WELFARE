@@ -4798,10 +4798,11 @@ try{
      return;
     }
     const activePlaceholder=pendingPlaceholder;
+    let retryPromise=null;
     try{
      // Discard any rejected/stalled mount handle before starting a fresh generation.
      window.__welfareWorkflowMountPromise=null;
-     const retryPromise=Promise.resolve().then(nextMount);
+     retryPromise=Promise.resolve().then(nextMount);
      window.__welfareWorkflowMountPromise=retryPromise;
      const result=await retryPromise;
      if(nextAttempt!==navigationSequence)return;
