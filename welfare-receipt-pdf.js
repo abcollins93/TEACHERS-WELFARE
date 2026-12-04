@@ -30,12 +30,24 @@
  const canvasBlob=canvas=>new Promise((resolve,reject)=>{if(typeof canvas.toBlob==='function'){canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('The JPEG image could not be encoded.')),'image/jpeg',.85);return;}try{const data=canvas.toDataURL('image/jpeg',.85),raw=atob(data.split(',')[1]),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);resolve(new Blob([bytes],{type:'image/jpeg'}));}catch(error){reject(error);}});
  const hasVisiblePixels=canvas=>{try{const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx||canvas.width<600||canvas.height<360)return false;const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;let visible=0;const step=16;for(let i=0;i<data.length;i+=4*step){if(data[i]<238||data[i+1]<238||data[i+2]<238){visible++;if(visible>700)return true;}}return false;}catch(_){return false;}};
  const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve()));
- // Receipt uses local Arial fonts; one paint frame is sufficient before capture.
+ // One paint frame is sufficient for this self-contained, local-font receipt.
  const paintReady=async()=>{await nextFrame();};
- const captureScale=()=>window.matchMedia?.('(max-width: 640px)').matches?1.2:1.5;
+ const captureScale=()=>window.matchMedia?.('(max-width: 640px)').matches?1.05:1.15;
+ const receiptJpegCache=new Map();
+ const receiptCacheKey=options=>{
+  const teacher=options.teacher||{},transaction=options.transaction||{},school=options.school||window.__welfareCurrentSchool||{};
+  const date=dateOnly(transaction.date),schoolCode=clean(school.school_code||school.code||window.__welfareCurrentSchool?.school_code||'SCHOOL');
+  return JSON.stringify([schoolCode,options.type||'contribution',teacher.id||'',teacher.staff_id||teacher.staffId||teacher.id||'',transaction.id||'',transaction.reference||'',date,Number(transaction.amount||0),teacher.name||'',transaction.reason||'',annualTotal({teacher,date,contributions:options.contributions,reversed:options.reversed})]);
+ };
+ const cacheReceipt=key,value=>{
+  receiptJpegCache.delete(key);receiptJpegCache.set(key,value);
+  while(receiptJpegCache.size>24)receiptJpegCache.delete(receiptJpegCache.keys().next().value);
+  return value;
+ };
  const makeJpeg=async options=>{
   if(typeof window.html2canvas!=='function')throw new Error('The receipt image renderer has not finished loading. Refresh the portal and try again.');
-  const built=buildTemplate(options),node=built.node;
+  const built=buildTemplate(options),node=built.node,key=receiptCacheKey(options),cached=receiptJpegCache.get(key);
+  if(cached)return cached;
   document.body.appendChild(node);
   try{
    Object.entries({display:'block',visibility:'visible',opacity:'1',position:'fixed',left:'-9999px',top:'0',width:'600px',minWidth:'600px',height:'auto',minHeight:'360px',maxHeight:'none',overflow:'visible',zIndex:'-1',pointerEvents:'none',background:'#ffffff'}).forEach(([key,value])=>node.style.setProperty(key.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()),value,'important'));
@@ -48,7 +60,6 @@
    let canvas=null,lastError=null;
    for(let attempt=0;attempt<2;attempt++){
     try{
-     if(attempt)await paintReady();
      canvas=await window.html2canvas(node,{scale:captureScale(),useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:600,width:600,scrollX:0,scrollY:0,removeContainer:true,onclone:clonedDocument=>{const receipt=clonedDocument.querySelector('.welfare-official-receipt');if(receipt){receipt.style.setProperty('display','block','important');receipt.style.setProperty('visibility','visible','important');receipt.style.setProperty('opacity','1','important');receipt.style.setProperty('position','fixed','important');receipt.style.setProperty('left','0','important');receipt.style.setProperty('top','0','important');receipt.style.setProperty('width','600px','important');receipt.style.setProperty('min-height','360px','important');receipt.style.setProperty('z-index','99999','important');receipt.style.setProperty('background','#fff','important');}}});
      if(hasVisiblePixels(canvas))break;
      lastError=new Error('The receipt canvas contains no visible text or branded content.');
@@ -56,9 +67,12 @@
     }catch(error){lastError=error;canvas=null;}
    }
    if(!canvas)throw lastError||new Error('The receipt image capture failed. Please try again.');
-   const blob=await canvasBlob(canvas);if(!(blob instanceof Blob)||blob.type!=='image/jpeg'||blob.size<5000)throw new Error('The generated JPEG receipt is too small or incomplete (under 5 KB). Nothing was shared; please try again.');
+   const blob=await canvasBlob(canvas);canvas.width=0;canvas.height=0;
+   if(!(blob instanceof Blob)||blob.type!=='image/jpeg'||blob.size<5000)throw new Error('The generated JPEG receipt is too small or incomplete (under 5 KB). Nothing was shared; please try again.');
    const signature=new Uint8Array(await blob.slice(0,3).arrayBuffer());if(signature[0]!==0xff||signature[1]!==0xd8||signature[2]!==0xff)throw new Error('The generated receipt is not a valid JPEG image.');
-   return {blob,fileName:safePart(built.schoolCode)+'-receipt-'+safePart(built.staffId)+'-'+built.date+'.jpg',summary:summaryFor(options),phone:phoneNumber(options.teacher?.phone)};
+   const fileName=safePart(built.schoolCode)+'-receipt-'+safePart(built.staffId)+'-'+built.date+'.jpg';
+   const jpegFile=new File([blob],fileName,{type:'image/jpeg',lastModified:Date.now()});
+   return cacheReceipt(key,{blob,fileName,jpegFile,summary:summaryFor(options),phone:phoneNumber(options.teacher?.phone)});
   }finally{node.style.setProperty('display','none','important');node.remove();}
  };
  window.shareWelfareReceiptImage=async function(options){
@@ -72,7 +86,7 @@
     setStatus(status,'Receipt file was not ready to share directly. Please try again.');
     return;
    }
-   const jpegFile=new File([generated.blob],generated.fileName,{type:'image/jpeg',lastModified:Date.now()});
+   const jpegFile=generated.jpegFile;
    const shareData = {
     files: [jpegFile],
     title: 'Official Welfare Receipt',
@@ -96,8 +110,9 @@
      if(generated?.blob)download(generated.blob,generated.fileName);
      setStatus(status,'Receipt file was not ready to share directly. Please try again.');
     }else{
-     console.error('[Welfare Receipt Image] Native file sharing failed:',shareError);
-     setStatus(status,shareError?.message||'The device could not complete JPEG file sharing. Please try again.');
+     console.error('[Welfare Receipt Image] Native file sharing failed; downloading the JPEG instead.',shareError);
+     if(generated?.blob)download(generated.blob,generated.fileName);
+     setStatus(status,'Receipt file was not ready to share directly. Please try again.');
     }
    }
   }catch(error){
