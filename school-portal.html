@@ -4776,7 +4776,7 @@ try{
   if(reports&&targetId!=='wfReportsPanel')hideView(reports);
   revealView(target,true);
  }
- function showPendingDestination(button,targetId,sequence){
+ function showPendingDestination(button,targetId,sequence,manualRetry=false){
   if(pendingPlaceholder)pendingPlaceholder.remove();
   const host=document.getElementById('schoolOverview')?.parentElement||
    dashboard?.querySelector('.dash-layout>div')||dashboard;
@@ -4806,7 +4806,7 @@ try{
    retry.addEventListener('click',async()=>{
     if(sequence!==navigationSequence||!placeholder.isConnected)return;
     const nextAttempt=++sectionAttemptId;navigationSequence=nextAttempt;
-    showPendingDestination(button,targetId,nextAttempt);
+    showPendingDestination(button,targetId,nextAttempt,true);
     const nextMount=window.__welfareRetryWorkflowMount;
     if(typeof nextMount!=='function'){
      const activePlaceholder=pendingPlaceholder;
@@ -4877,7 +4877,7 @@ try{
    if(pendingNavigationTimer){clearTimeout(pendingNavigationTimer);pendingNavigationTimer=null;}
    pendingNavigationTimer=window.setTimeout(()=>{
     showFailure('The section workspace did not finish mounting'+workflowFailureDetail()+'. Your saved records are safe. Check the connection and retry.');
-   },18000);
+   },120000);
    const retryPromise=Promise.resolve().then(retryMount);
    window.__welfareWorkflowMountPromise=retryPromise;
    retryPromise.then(()=>{
@@ -4891,21 +4891,29 @@ try{
    });
   };
   let automaticRetryStarted=false;
-  pendingNavigationTimer=window.setTimeout(()=>{
-   if(sequence!==navigationSequence)return;
-   attempt();
-   if(!document.getElementById(targetId))startAutomaticRetry();
-  },12000);
-  const initialMount=window.__welfareWorkflowMountPromise;
-  if(initialMount&&typeof initialMount.then==='function'){
-   Promise.resolve(initialMount).then(result=>{
+  const initialMount=manualRetry?null:window.__welfareWorkflowMountPromise;
+  const initialMountPending=!!initialMount&&typeof initialMount.then==='function';
+  if(!manualRetry){
+   pendingNavigationTimer=window.setTimeout(()=>{
     if(sequence!==navigationSequence)return;
     attempt();
-    if(!document.getElementById(targetId))startAutomaticRetry();
-   }).catch(()=>startAutomaticRetry());
-  }else{
-   // A failed initial mount clears its promise; start a fresh guarded generation.
-   startAutomaticRetry();
+    // Do not start a second initSchoolWorkflows generation while the first is
+    // still hydrating. A second call increments its run ID and cancels the
+    // healthy in-flight mount, causing the retry to race itself on mobile.
+    if(!document.getElementById(targetId)&&!initialMountPending)startAutomaticRetry();
+   },12000);
+   if(initialMountPending){
+    Promise.resolve(initialMount).then(()=>{
+     if(sequence!==navigationSequence)return;
+     attempt();
+     if(!document.getElementById(targetId))startAutomaticRetry();
+    }).catch(()=>{
+     if(sequence===navigationSequence)startAutomaticRetry();
+    });
+   }else{
+    // No initial mount exists; start one guarded generation immediately.
+    startAutomaticRetry();
+   }
   }
   attempt();
  }
