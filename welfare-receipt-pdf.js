@@ -63,49 +63,47 @@
  };
  window.shareWelfareReceiptImage=async function(options){
   const button=options?.button,status=options?.status;if(button?.disabled)return;const original=button?.innerHTML;
-  const phone=phoneNumber(options?.teacher?.phone),whatsappUrl=phone?'https://wa.me/'+phone:'';
+  let generated=null;
   if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.innerHTML='<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Preparing receipt…';}
   setStatus(status,'Generating official receipt JPEG…');
   try{
-   const generated=await makeJpeg(options);
+   generated=await makeJpeg(options);
+   if(!generated?.blob){
+    setStatus(status,'Receipt file was not ready to share directly. Please try again.');
+    return;
+   }
    const jpegFile=new File([generated.blob],generated.fileName,{type:'image/jpeg',lastModified:Date.now()});
    const shareData={files:[jpegFile],title:'Official Welfare Receipt'};
    const canShareFiles=typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[jpegFile]});
-   if(canShareFiles){
-    setStatus(status,'Opening the share sheet with the JPEG receipt attached…');
-    try{
-     await navigator.share(shareData);
-     setStatus(status,'JPEG receipt shared. Complete the send action in the app you selected.');
-    }catch(shareError){
-     if(shareError?.name==='AbortError'){
-      setStatus(status,'Sharing was cancelled. The JPEG receipt was not sent.');
-     }else if(shareError?.name==='NotAllowedError'||/user gesture/i.test(String(shareError?.message||''))){
-      console.warn('[Welfare Receipt Image] Native sharing lost its user-gesture window; downloading the JPEG instead.',shareError);
-      download(generated.blob,generated.fileName);
-      if(whatsappUrl){
-       setStatus(status,'Browser gesture window expired before sharing. The JPEG was downloaded. Open WhatsApp, attach the downloaded receipt image, and send it with the short note provided in the chat.');
-       const fallbackUrl=whatsappUrl+'?text='+encodeURIComponent('Official welfare receipt JPEG has been generated for attachment.');
-       addLink(status,fallbackUrl,'Open WhatsApp');
-      }else{
-       setStatus(status,'Browser gesture window expired before sharing. The JPEG was downloaded; no valid Ghanaian member phone number is saved.');
-      }
-     }else{
-      console.error('[Welfare Receipt Image] Native file sharing failed:',shareError);
-      setStatus(status,shareError?.message||'The device could not complete JPEG file sharing. Please try again.');
-     }
-    }
+   if(!canShareFiles){
+    if(generated?.blob)download(generated.blob,generated.fileName);
+    setStatus(status,'Receipt file was not ready to share directly. Please try again.');
     return;
    }
-   download(generated.blob,generated.fileName);
-   if(whatsappUrl){
-    setStatus(status,'This browser does not support sharing JPEG files directly. The JPEG was downloaded; open WhatsApp and attach it to the member’s chat.');
-    addLink(status,whatsappUrl,'Open WhatsApp');
-   }else{
-    setStatus(status,'This browser does not support direct JPEG file sharing. The JPEG was downloaded, but no valid Ghanaian member phone number is saved.');
+   setStatus(status,'Opening the share sheet with the JPEG receipt attached…');
+   try{
+    await navigator.share(shareData);
+    setStatus(status,'JPEG receipt shared. Complete the send action in the app you selected.');
+   }catch(shareError){
+    if(shareError?.name==='AbortError'){
+     setStatus(status,'Sharing was cancelled. The JPEG receipt was not sent.');
+    }else if(shareError?.name==='NotAllowedError'||/user gesture/i.test(String(shareError?.message||''))){
+     console.warn('[Welfare Receipt Image] Native sharing lost its user-gesture window; downloading the JPEG instead.',shareError);
+     if(generated?.blob)download(generated.blob,generated.fileName);
+     setStatus(status,'Receipt file was not ready to share directly. Please try again.');
+    }else{
+     console.error('[Welfare Receipt Image] Native file sharing failed:',shareError);
+     setStatus(status,shareError?.message||'The device could not complete JPEG file sharing. Please try again.');
+    }
    }
   }catch(error){
-   console.error('[Welfare Receipt Image] Generation failed:',error);
-   setStatus(status,error?.message||'The receipt image could not be generated.');
+   console.error('[Welfare Receipt Image] Generation or file preparation failed:',error);
+   if(generated?.blob){
+    download(generated.blob,generated.fileName);
+    setStatus(status,'Receipt file was not ready to share directly. Please try again.');
+   }else{
+    setStatus(status,error?.message||'The receipt image could not be generated.');
+   }
   }finally{
    if(button){button.disabled=false;button.removeAttribute('aria-busy');button.innerHTML=original||'<i class="fa-solid fa-file-image" aria-hidden="true"></i> Receipt PDF';}
   }
