@@ -3944,6 +3944,10 @@ async function showDashboardInternal(attemptId){
    $('login').classList.remove('hidden');$('dashboard').classList.add('hidden');return;
  }
  window.__welfareAdminSessionUserId=String(user.id||'');
+ // This identity and tenant were verified by showDashboard immediately above.
+ // Let the workflow bundle reuse that short-lived proof instead of repeating
+ // slow auth/session network checks before it can construct section markup.
+ window.__welfareVerifiedAdminContext={userId:String(user.id||''),schoolId:String(school.id||''),verifiedAt:Date.now()};
  window.__welfareCurrentSchool=school;
  setHeaderProfile(user, user.user_metadata?.full_name || user.user_metadata?.name || user.email || 'School Administrator', 'School Administrator', user.user_metadata?.avatar_url || user.user_metadata?.picture || null);
  setTenantFooter(school);
