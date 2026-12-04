@@ -36,7 +36,7 @@
   const built=buildTemplate(options),node=built.node;
   document.body.appendChild(node);
   try{
-   Object.entries({display:'block',visibility:'visible',opacity:'1',position:'fixed',left:'0',top:'0',width:'600px',minWidth:'600px',height:'auto',minHeight:'360px',maxHeight:'none',overflow:'visible',zIndex:'-1',pointerEvents:'none',background:'#ffffff'}).forEach(([key,value])=>node.style.setProperty(key.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()),value,'important'));
+   Object.entries({display:'block',visibility:'visible',opacity:'1',position:'fixed',left:'-9999px',top:'0',width:'600px',minWidth:'600px',height:'auto',minHeight:'360px',maxHeight:'none',overflow:'visible',zIndex:'-1',pointerEvents:'none',background:'#ffffff'}).forEach(([key,value])=>node.style.setProperty(key.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()),value,'important'));
    const required=[options.school?.name||window.__welfareCurrentSchool?.name||document.getElementById('schoolName')?.textContent,options.transaction?.reference||options.transaction?.id,options.teacher?.name,options.teacher?.staff_id||options.teacher?.staffId||options.teacher?.id,money(options.transaction?.amount)];
    if(required.some(value=>!String(value??'').trim()))throw new Error('Some required receipt details are missing. Please check the transaction and try again.');
    const receiptText=node.textContent||'',labels=['WELFARE RECEIPT','Member Full Name','Staff ID','Transaction Type','Amount','Date Recorded','Calendar-Year Total','AMOUNT ACKNOWLEDGED',options.type==='payout'?'Payout Category / Purpose':'Covered Month / Year'];
@@ -61,27 +61,19 @@
  };
  window.shareWelfareReceiptImage=async function(options){
   const button=options?.button,status=options?.status;if(button?.disabled)return;const original=button?.innerHTML;
-  const phone=phoneNumber(options?.teacher?.phone),whatsappUrl=phone?'https://wa.me/'+phone+'?text='+encodeURIComponent(summaryFor(options)):'';
-  let whatsappWindow=null;
-  // Reserve the WhatsApp tab during the original tap so mobile browsers do not
-  // block navigation after the asynchronous JPEG capture completes.
-  if(whatsappUrl){try{whatsappWindow=window.open('about:blank','_blank');}catch(_){}}
+  const phone=phoneNumber(options?.teacher?.phone),whatsappUrl=phone?'https://wa.me/'+phone:'';
   if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.innerHTML='<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Preparing PDF…';}
   setStatus(status,'Generating official receipt JPEG…');
   try{
    const generated=await makeJpeg(options);
    download(generated.blob,generated.fileName);
-   if(whatsappUrl&&whatsappWindow&&!whatsappWindow.closed){
-    try{whatsappWindow.location.replace(whatsappUrl);whatsappWindow.opener=null;setStatus(status,'JPEG receipt downloaded. Member’s WhatsApp chat opened.');}
-    catch(error){try{whatsappWindow.close();}catch(_){}setStatus(status,'JPEG receipt downloaded. Open WhatsApp to send it.');addLink(status,whatsappUrl,'Open WhatsApp');}
-   }else if(whatsappUrl){
-    setStatus(status,'JPEG receipt downloaded. Open WhatsApp to send it.');
+   if(whatsappUrl){
+    setStatus(status,'JPEG receipt downloaded. Open the member’s WhatsApp chat to attach and send it.');
     addLink(status,whatsappUrl,'Open WhatsApp');
    }else{
     setStatus(status,'JPEG receipt downloaded. No valid Ghanaian member phone number is saved.');
    }
   }catch(error){
-   if(whatsappWindow&&!whatsappWindow.closed){try{whatsappWindow.close();}catch(_){}}
    console.error('[Welfare Receipt Image] Generation failed:',error);
    setStatus(status,error?.message||'The receipt image could not be generated.');
   }finally{
