@@ -4027,7 +4027,8 @@ async function showDashboardInternal(attemptId){
   console.warn('[School Welfare] Dashboard figures remain available for retry:',error?.message||error);
   let notice=document.getElementById('adminDashboardHydrationNotice');
   if(!notice){notice=document.createElement('section');notice.id='adminDashboardHydrationNotice';notice.className='panel';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');notice.style.cssText='border:1px solid #e7c46b;background:#fffbeb;color:#744b0b;padding:12px 15px;margin:12px 0';const dashboard=document.getElementById('dashboard');if(dashboard)dashboard.insertBefore(notice,dashboard.firstChild);}
-  notice.textContent='Your workspace is open and your sign-in session is safe, but dashboard figures could not be refreshed. Use Retry dashboard data when your connection is stable.';
+  notice.replaceChildren(document.createTextNode('Your workspace is open and your sign-in session is safe, but dashboard figures could not be refreshed. '));
+  const retry=document.createElement('button');retry.type='button';retry.className='secondary';retry.textContent='Retry dashboard data';retry.addEventListener('click',async()=>{retry.disabled=true;retry.textContent='Retrying…';try{await hydrateAdminDashboard();}catch(retryError){if(retryError?.name==='AbortError')return;notice.firstChild.textContent='Your workspace remains open. Dashboard figures could not be refreshed. ';retry.disabled=false;retry.textContent='Retry dashboard data';}});notice.appendChild(retry);
   return false;
  });
   const duesMetric=$('standardDuesMetric'),duesInput=$('wfMonthlyDues');if(duesMetric&&duesInput){const updateDues=()=>{const amount=Number(duesInput.value);if(Number.isFinite(amount)&&amount>0)window.updateSchoolMonthlyDuesMetric?.(amount);};if(duesInput.value)updateDues();duesInput.addEventListener('input',updateDues);}
