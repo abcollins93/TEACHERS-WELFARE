@@ -73,7 +73,11 @@
     return;
    }
    const jpegFile=new File([generated.blob],generated.fileName,{type:'image/jpeg',lastModified:Date.now()});
-   const shareData={files:[jpegFile],title:'Official Welfare Receipt'};
+   const shareData = {
+    files: [jpegFile],
+    title: 'Official Welfare Receipt',
+    text: 'Official welfare receipt.'
+   };
    const canShareFiles=typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[jpegFile]});
    if(!canShareFiles){
     if(generated?.blob)download(generated.blob,generated.fileName);
