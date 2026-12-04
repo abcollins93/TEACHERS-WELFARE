@@ -2624,19 +2624,20 @@ window.getLoggedInTeacherData=async function(profile,school){
 };
 function startPostLoginRenderLoader(){const loader=document.getElementById('postLoginRenderLoader');if(!loader)return;loader.hidden=false;loader.setAttribute('aria-busy','true');}
 function finishPostLoginRenderLoader(){const loader=document.getElementById('postLoginRenderLoader');if(!loader)return;loader.hidden=true;loader.setAttribute('aria-busy','false');}
-async function renderTeacherDashboard(profile,school){
+async function renderTeacherDashboard(profile,school,attemptId=connectionAttemptSeq){
  startPostLoginRenderLoader();
  try{
- $('dashboard').classList.remove('hidden');
  window.__welfareCurrentRole='teacher';window.__welfareSetRoleMarker?.('member');window.__welfareSyncSidebarNavigation?.();
  window.__welfareCurrentSchool=school;
  window.__welfareMemberProfileReady=new Promise(resolve=>{window.__welfareResolveMemberProfileReady=resolve;});
- const {data:{user}}=await withPortalTimeout(client.auth.getUser(),12000,'Your member session could not be refreshed in time.');
+ const {data:{user}}=await withPortalTimeout(client.auth.getUser(),12000,'Your member session could not be refreshed in time.',attemptId);
+ assertCurrentConnectionAttempt(attemptId);
  const teacherId=String(profile.teacher_id||profile.id||'');
  let teacherName=window.__welfareTeacherDisplayName||profile.name||profile.full_name||profile.fullName||user?.user_metadata?.full_name||teacherId;
  let teacherAvatar=null,teacherRecord=null;
  try{
   const {data,error}=await window.getLoggedInTeacherData(profile,school);
+  assertCurrentConnectionAttempt(attemptId);
   if(!error&&data){teacherRecord=data;teacherName=data.name||teacherName;teacherAvatar=data.passport||null;}
   else if(error)console.warn('[Teacher profile] Master teacher record lookup failed:',error.message||error);
  }catch(profileLookupError){console.warn('[Teacher profile] Master teacher record lookup failed:',profileLookupError?.message||profileLookupError);}
@@ -2647,7 +2648,8 @@ async function renderTeacherDashboard(profile,school){
   try{
    const legacyPhoto=localStorage.getItem(headerAvatarStorageKey(user))||'';
    if(/^data:image\/(png|jpeg|webp|gif|avif);base64,/i.test(legacyPhoto)&&legacyPhoto.length<=1450000){
-    const {data:migrated,error:migrationError}=await withPortalTimeout(client.rpc('save_my_teacher_passport',{p_passport:legacyPhoto}),10000,'Your saved profile photo could not be checked in time.');
+    const {data:migrated,error:migrationError}=await withPortalTimeout(client.rpc('save_my_teacher_passport',{p_passport:legacyPhoto}),10000,'Your saved profile photo could not be checked in time.',attemptId);
+    assertCurrentConnectionAttempt(attemptId);
     if(!migrationError&&migrated===true){
      teacherAvatar=legacyPhoto;
      if(teacherRecord)teacherRecord.passport=legacyPhoto;
@@ -2655,6 +2657,7 @@ async function renderTeacherDashboard(profile,school){
    }
   }catch(_){}
  }
+ assertCurrentConnectionAttempt(attemptId);
  window.__welfareTeacherDisplayName=teacherName;
  $('login').classList.add('hidden');
  $('dashboard').classList.remove('hidden');
@@ -3895,7 +3898,7 @@ async function showDashboardInternal(attemptId){
   // Preserve the verified teacher name resolved during sign-in; auth metadata may be empty or contain no teacher name.
   window.__welfareTeacherDisplayName=window.__welfareTeacherDisplayName||teacherProfile.name||user.user_metadata?.full_name||user.user_metadata?.name||'';
   if(teacherSchool.school_code){code=String(teacherSchool.school_code).trim().toUpperCase();persistActiveTenant(code);if(typeof window.updateWelfarePwaTenant==='function')window.updateWelfarePwaTenant(teacherSchool.name,code);}
-  await renderTeacherDashboard(teacherProfile,teacherSchool);
+  await renderTeacherDashboard(teacherProfile,teacherSchool,attemptId);assertCurrentConnectionAttempt(attemptId);
   return;
  }
  if(!code){
