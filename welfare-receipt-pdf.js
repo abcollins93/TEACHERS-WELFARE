@@ -30,7 +30,8 @@
  const canvasBlob=canvas=>new Promise((resolve,reject)=>{if(typeof canvas.toBlob==='function'){canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('The JPEG image could not be encoded.')),'image/jpeg',.85);return;}try{const data=canvas.toDataURL('image/jpeg',.85),raw=atob(data.split(',')[1]),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);resolve(new Blob([bytes],{type:'image/jpeg'}));}catch(error){reject(error);}});
  const hasVisiblePixels=canvas=>{try{const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx||canvas.width<600||canvas.height<360)return false;const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;let visible=0;const step=16;for(let i=0;i<data.length;i+=4*step){if(data[i]<238||data[i+1]<238||data[i+2]<238){visible++;if(visible>700)return true;}}return false;}catch(_){return false;}};
  const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve()));
- const paintReady=async()=>{if(document.fonts?.ready){try{await document.fonts.ready;}catch(_){}}await nextFrame();await nextFrame();await new Promise(resolve=>setTimeout(resolve,120));};
+ // Receipt uses local Arial fonts; one paint frame is sufficient before capture.
+ const paintReady=async()=>{await nextFrame();};
  const makeJpeg=async options=>{
   if(typeof window.html2canvas!=='function')throw new Error('The receipt image renderer has not finished loading. Refresh the portal and try again.');
   const built=buildTemplate(options),node=built.node;
@@ -77,7 +78,7 @@
     }catch(shareError){
      if(shareError?.name==='AbortError'){
       setStatus(status,'Sharing was cancelled. The JPEG receipt was not sent.');
-     }else if(shareError?.name==='NotAllowedError'||/user[ -]?gesture/i.test(String(shareError?.message||''))){
+     }else if(shareError?.name==='NotAllowedError'||/user gesture/i.test(String(shareError?.message||''))){
       console.warn('[Welfare Receipt Image] Native sharing lost its user-gesture window; downloading the JPEG instead.',shareError);
       download(generated.blob,generated.fileName);
       if(whatsappUrl){
