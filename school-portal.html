@@ -4573,10 +4573,10 @@ client.auth.onAuthStateChange((event,session)=>{
  else if(inactivityTimer){clearTimeout(inactivityTimer);inactivityTimer=null;}
 });
 try{
-  const restoreAttemptId=beginConnectionAttempt();
+  const restoreAttemptId=startupConnectionAttemptId;
   (async()=>{
    try{
-    await loadGatewayIdentity(restoreAttemptId);assertCurrentConnectionAttempt(restoreAttemptId);
+    await tenantIdentityReady;assertCurrentConnectionAttempt(restoreAttemptId);
     if(gatewayAccessBlocked)return;
     const {data,error}=await withPortalTimeout(client.auth.getSession(),15000,'Session restoration timed out. Check your connection and retry.',restoreAttemptId);
     assertCurrentConnectionAttempt(restoreAttemptId);
