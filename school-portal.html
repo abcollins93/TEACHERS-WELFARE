@@ -2559,6 +2559,7 @@ function startPostLoginRenderLoader(){const loader=document.getElementById('post
 function finishPostLoginRenderLoader(){const loader=document.getElementById('postLoginRenderLoader');if(!loader)return;loader.hidden=true;loader.setAttribute('aria-busy','false');}
 async function renderTeacherDashboard(profile,school){
  startPostLoginRenderLoader();
+ try{
  $('dashboard').classList.remove('hidden');
  window.__welfareCurrentRole='teacher';window.__welfareSetRoleMarker?.('member');window.__welfareSyncSidebarNavigation?.();
  window.__welfareCurrentSchool=school;
@@ -2579,7 +2580,7 @@ async function renderTeacherDashboard(profile,school){
   try{
    const legacyPhoto=localStorage.getItem(headerAvatarStorageKey(user))||'';
    if(/^data:image\/(png|jpeg|webp|gif|avif);base64,/i.test(legacyPhoto)&&legacyPhoto.length<=1450000){
-    const {data:migrated,error:migrationError}=await client.rpc('save_my_teacher_passport',{p_passport:legacyPhoto});
+    const {data:migrated,error:migrationError}=await withPortalTimeout(client.rpc('save_my_teacher_passport',{p_passport:legacyPhoto}),10000,'Your saved profile photo could not be checked in time.');
     if(!migrationError&&migrated===true){
      teacherAvatar=legacyPhoto;
      if(teacherRecord)teacherRecord.passport=legacyPhoto;
@@ -3610,8 +3611,19 @@ async function renderTeacherDashboard(profile,school){
  void startAccountSettingsInitialization(client,school,'teacher');
  showLoginWelcome(teacherName,'Teacher',school.name);
  window.finishTenantSkeletons?.();
- finishPostLoginRenderLoader();
  resetInactivityTimer();
+ }catch(error){
+  console.error('[School Welfare] Teacher workspace initialization failed:',error?.message||error);
+  const message=error?.message||'Your teacher workspace could not finish loading. Please sign in again.';
+  const loginError=$('loginError');if(loginError){loginError.textContent=message;loginError.className='error';}
+  $('login')?.classList.remove('hidden');$('dashboard')?.classList.add('hidden');
+  window.finishTenantSkeletons?.();
+  return false;
+ }finally{
+  try{window.__welfareResolveMemberProfileReady?.();}catch(_){}
+  window.__welfareResolveMemberProfileReady=null;
+  finishPostLoginRenderLoader();
+ }
 }
 
 const HEADER_AVATAR_MAX_BYTES = 1024 * 1024;
@@ -4467,6 +4479,8 @@ try{
  let pendingObserver=null;
  let pendingPlaceholder=null;
  let pendingMountedListener=null;
+ let pendingNavigationTimer=null;
+ const clearPendingNavigation=()=>{if(pendingNavigationTimer){clearTimeout(pendingNavigationTimer);pendingNavigationTimer=null;}if(pendingObserver){pendingObserver.disconnect();pendingObserver=null;}if(pendingMountedListener){window.removeEventListener('welfare-workspace-mounted',pendingMountedListener);pendingMountedListener=null;}};
  const elementFromEvent=event=>{
   const path=typeof event.composedPath==='function'?event.composedPath():[];
   for(const node of path){
@@ -4593,18 +4607,20 @@ try{
   // Keep the current page visible until the real destination exists. Hiding
   // every section here made a delayed mount look like a dead sidebar tap.
   revealView(placeholder,true);
-  if(pendingObserver)pendingObserver.disconnect();
-  if(pendingMountedListener){window.removeEventListener('welfare-workspace-mounted',pendingMountedListener);pendingMountedListener=null;}
+  clearPendingNavigation();
+  const showFailure=(message)=>{
+   if(sequence!==navigationSequence||!placeholder.isConnected)return;
+   clearPendingNavigation();placeholder.innerHTML='';
+   const note=document.createElement('p');note.className='muted';note.setAttribute('role','alert');note.textContent=message;placeholder.appendChild(note);
+  };
   const attempt=()=>{
    if(sequence!==navigationSequence){
-    pendingObserver?.disconnect();pendingObserver=null;
-    if(pendingMountedListener){window.removeEventListener('welfare-workspace-mounted',pendingMountedListener);pendingMountedListener=null;}
+    clearPendingNavigation();
     return;
    }
    const target=document.getElementById(targetId);
    if(target){
-    pendingObserver?.disconnect();pendingObserver=null;
-    if(pendingMountedListener){window.removeEventListener('welfare-workspace-mounted',pendingMountedListener);pendingMountedListener=null;}
+    clearPendingNavigation();
     placeholder.remove();pendingPlaceholder=null;
     activateDestination(button,targetId,target,sequence);
    }
@@ -4615,28 +4631,33 @@ try{
   }
   pendingMountedListener=attempt;
   window.addEventListener('welfare-workspace-mounted',pendingMountedListener);
+  pendingNavigationTimer=window.setTimeout(()=>showFailure('This section is taking too long to open. Your current workspace is safe. Tap this section again or refresh the portal.'),18000);
   const mount=window.__welfareWorkflowMountPromise;
   if(mount)Promise.resolve(mount).then(result=>{
    window.requestAnimationFrame(()=>{
     attempt();
     if(result===false&&sequence===navigationSequence&&!document.getElementById(targetId)){
-     pendingObserver?.disconnect();pendingObserver=null;
-     if(pendingMountedListener){window.removeEventListener('welfare-workspace-mounted',pendingMountedListener);pendingMountedListener=null;}
-     placeholder.innerHTML='';
-     const message=document.createElement('p');message.className='muted';message.textContent='This section could not be initialized. Please retry the portal workspace.';placeholder.appendChild(message);
+     showFailure('This section could not be initialized. Please tap the section again or refresh the portal.');
     }
    });
   }).catch(error=>{
    if(sequence!==navigationSequence)return;
-   pendingObserver?.disconnect();pendingObserver=null;
-   if(pendingMountedListener){window.removeEventListener('welfare-workspace-mounted',pendingMountedListener);pendingMountedListener=null;}
-   placeholder.innerHTML='';
-   const message=document.createElement('p');
-   message.className='muted';
-   message.textContent='This section could not be mounted. Please use the portal retry option and try again.';
-   placeholder.appendChild(message);
+   showFailure('This section could not be mounted. Please tap the section again or refresh the portal.');
    console.warn('[School Welfare] Sidebar destination mount failed:',error?.message||error);
   });
+ }
+ function runProfileRefresh(task,targetId){
+  if(typeof task!=='function')return;
+  const panel=document.getElementById(targetId)||document.getElementById('teacherProfileViewer')||document.getElementById('wfTeacherPanel');
+  let timer=null;
+  const timeout=new Promise((_,reject)=>{timer=window.setTimeout(()=>reject(new Error('Profile refresh timed out.')),18000);});
+  Promise.race([Promise.resolve().then(task),timeout]).catch(error=>{
+   console.warn('[School Welfare] Profile viewer refresh did not complete:',error?.message||error);
+   if(!panel||!panel.isConnected)return;
+   let note=panel.querySelector('.wf-profile-refresh-fallback');
+   if(!note){note=document.createElement('p');note.className='wf-profile-refresh-fallback muted';note.setAttribute('role','status');note.style.cssText='margin:12px 0;padding:10px 12px;border:1px solid #f0d7a3;border-radius:10px;background:#fff9e9;color:#79550b;font-size:.85rem;line-height:1.5';panel.prepend(note);}
+   note.textContent='Your saved profile is still available, but the latest details could not be refreshed. Please try opening this profile again.';
+  }).finally(()=>{if(timer)clearTimeout(timer);});
  }
  function refreshDestination(targetId){
   const role=window.__welfareCurrentRole;
@@ -4644,9 +4665,9 @@ try{
   // profile state so the page is populated on the first visible frame.
   if(targetId==='teacherProfileViewer'&&role==='admin'){
    (window.__welfareRenderAdminProfileViewer||window.__welfareRenderActiveProfileViewer)?.();
-   window.requestAnimationFrame(()=>window.__welfareRefreshAdminProfileViewer?.());
+   window.requestAnimationFrame(()=>runProfileRefresh(window.__welfareRefreshAdminProfileViewer,targetId));
   }else if(targetId==='wfTeacherPanel'&&role==='teacher'){
-   (window.__welfareRenderActiveProfileViewer||window.__welfareRefreshMemberProfileViewer)?.();
+   runProfileRefresh(window.__welfareRenderActiveProfileViewer||window.__welfareRefreshMemberProfileViewer,targetId);
   }else if(targetId==='schoolTeachers'&&role==='admin'){
    window.requestAnimationFrame(()=>window.__welfareEnsureTeacherRegisterLoaded?.(window.__welfareCurrentSchool?.school_code));
   }else if(role==='admin'&&['wfAdminContributionPanel','wfAdminPayoutPanel'].includes(targetId)){
@@ -8519,5 +8540,14 @@ button[onclick^="handleReversePayout"]:focus-visible{outline:3px solid rgba(225,
 </style>
 
 
+
+<style id="workspace-loading-and-narrow-viewport-guardrails">
+#sidebarNavigationPlaceholder{min-width:0;max-width:100%;overflow-wrap:break-word;word-break:normal}
+#sidebarNavigationPlaceholder [role="alert"]{line-height:1.55}
+.wf-profile-refresh-fallback{overflow-wrap:break-word;word-break:normal}
+#dashboard,#dashboard .dash-layout,#dashboard .dashhead,#dashboard .panel,#dashboard .metric,#dashboard .sidebar,#dashboard .school-chip,#dashboard .sidebar-brand-copy,#workflows,#workflows .panel,#workflows h1,#workflows h2,#workflows h3,#teacherProfileViewer,#wfTeacherPanel,#wfTeacherPanel .panel{min-width:0;max-width:100%;word-break:normal;overflow-wrap:break-word}
+#dashboard p,#dashboard label,#dashboard small,#dashboard strong,#workflows p,#workflows label,#workflows small,#workflows strong,#teacherProfileViewer p,#wfTeacherPanel p{word-break:normal;overflow-wrap:break-word}
+@media(max-width:420px){#portalFixedHeader{gap:8px!important}#portalFixedHeader .top-school-name{min-width:0;max-width:100%;overflow-wrap:break-word;word-break:normal}#portalFixedHeader .top-account-actions{min-width:0;max-width:100%;gap:6px!important}#dashboard .dashhead{gap:10px}#dashboard .panel,#workflows .panel{padding-left:12px!important;padding-right:12px!important}#dashboard .metric{min-width:0;padding:12px 10px}#dashboard .sidebar .navbtn{min-width:0;overflow-wrap:break-word;word-break:normal}}
+</style>
 </body>
 </html>
