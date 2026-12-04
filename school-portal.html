@@ -3979,36 +3979,57 @@ async function showDashboardInternal(attemptId){
     return false;
   });
   window.__welfareWorkflowMountPromise=workflowMount;
- const readDashboardSource=(promise,label)=>withPortalTimeout(promise,20000,label+' timed out.',attemptId).catch(error=>{if(error?.name==='AbortError')throw error;return {data:null,error};});
- const [teachersRes,contribRes,payoutsRes,reversalsRes,duesSettingsRes,latestActivity]=await Promise.all([
-  readDashboardSource(client.from('teachers').select('id,name,phone,rank,class_name').eq('school_id',school.id).order('name'),'Teacher register'),
-  readDashboardSource(client.from('contributions').select('*').eq('school_id',school.id),'Contribution ledger'),
-  readDashboardSource(client.from('payouts').select('id,amount').eq('school_id',school.id),'Payout ledger'),
-  readDashboardSource(client.from('transaction_reversals').select('transaction_type,transaction_id').eq('school_id',school.id),'Transaction reversal ledger'),
-  readDashboardSource(client.from('system_settings').select('key,value').eq('school_id',school.id),'School settings'),
-  Promise.all([
-   readDashboardSource(client.from('contributions').select('date').eq('school_id',school.id).order('date',{ascending:false}).limit(1),'Latest contribution date'),
-   readDashboardSource(client.from('payouts').select('date').eq('school_id',school.id).order('date',{ascending:false}).limit(1),'Latest payout date')
-  ])
- ]);
- assertCurrentConnectionAttempt(attemptId);
- const teachers=teachersRes.data||[], contributions=contribRes.data||[], payouts=payoutsRes.data||[], reversals=reversalsRes.data||[];
- [teachersRes,contribRes,payoutsRes,reversalsRes].filter(result=>result.error).forEach(result=>console.warn('[School Welfare] Partial tenant dashboard hydration:',result.error?.message||result.error));
- const reversedContributions=new Set(reversals.filter(r=>r.transaction_type==='contribution').map(r=>String(r.transaction_id)));
- const resolvedMonthlyDues=window.resolveSchoolMonthlyDues?.(school,duesSettingsRes?.data,contributions.filter(row=>!reversedContributions.has(String(row.id))));
- if(resolvedMonthlyDues)window.updateSchoolMonthlyDuesMetric?.(resolvedMonthlyDues);
- const reversedPayouts=new Set(reversals.filter(r=>r.transaction_type==='payout').map(r=>String(r.transaction_id)));
- const c=contributions.filter(r=>!reversedContributions.has(String(r.id))).reduce((sum,r)=>sum+Number(r.amount||0),0);
+ // The authenticated school context and dashboard shell are now ready.
+ // Complete the workspace loader before starting any secondary ledger requests.
+ window.finishTenantSkeletons?.();
+ finishPostLoginRenderLoader();
+ const hydrateAdminDashboard=async()=>{
+  const readDashboardSource=(promise,label)=>withPortalTimeout(promise,20000,label+' timed out.',attemptId).catch(error=>{if(error?.name==='AbortError')throw error;return {data:null,error};});
+  const [teachersRes,contribRes,payoutsRes,reversalsRes,duesSettingsRes,latestActivity]=await Promise.all([
+   readDashboardSource(client.from('teachers').select('id,name,phone,rank,class_name').eq('school_id',school.id).order('name'),'Teacher register'),
+   readDashboardSource(client.from('contributions').select('*').eq('school_id',school.id),'Contribution ledger'),
+   readDashboardSource(client.from('payouts').select('id,amount').eq('school_id',school.id),'Payout ledger'),
+   readDashboardSource(client.from('transaction_reversals').select('transaction_type,transaction_id').eq('school_id',school.id),'Transaction reversal ledger'),
+   readDashboardSource(client.from('system_settings').select('key,value').eq('school_id',school.id),'School settings'),
+   Promise.all([
+    readDashboardSource(client.from('contributions').select('date').eq('school_id',school.id).order('date',{ascending:false}).limit(1),'Latest contribution date'),
+    readDashboardSource(client.from('payouts').select('date').eq('school_id',school.id).order('date',{ascending:false}).limit(1),'Latest payout date')
+   ])
+  ]);
+  assertCurrentConnectionAttempt(attemptId);
+  const teachers=teachersRes.data||[], contributions=contribRes.data||[], payouts=payoutsRes.data||[], reversals=reversalsRes.data||[];
+  const failedSources=[teachersRes,contribRes,payoutsRes,reversalsRes,duesSettingsRes,...latestActivity].filter(result=>result?.error);
+  failedSources.forEach(result=>console.warn('[School Welfare] Partial tenant dashboard hydration:',result.error?.message||result.error));
+  const reversedContributions=new Set(reversals.filter(r=>r.transaction_type==='contribution').map(r=>String(r.transaction_id)));
+  const resolvedMonthlyDues=window.resolveSchoolMonthlyDues?.(school,duesSettingsRes?.data,contributions.filter(row=>!reversedContributions.has(String(row.id))));
+  if(resolvedMonthlyDues)window.updateSchoolMonthlyDuesMetric?.(resolvedMonthlyDues);
+  const reversedPayouts=new Set(reversals.filter(r=>r.transaction_type==='payout').map(r=>String(r.transaction_id)));
+  const c=contributions.filter(r=>!reversedContributions.has(String(r.id))).reduce((sum,r)=>sum+Number(r.amount||0),0);
   const now=new Date();const monthKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');const monthContributions=contributions.filter(r=>!reversedContributions.has(String(r.id))&&String(r.date||'').slice(0,7)===monthKey).reduce((sum,r)=>sum+Number(r.amount||0),0);
- const p=payouts.filter(r=>!reversedPayouts.has(String(r.id))).reduce((sum,r)=>sum+Number(r.amount||0),0);
- $('teacherCount').textContent=teachersRes.error?'Unavailable':String(teachers.length);if($('monthlyContributionTotal'))$('monthlyContributionTotal').textContent=contribRes.error?'Unavailable':'GH₵ '+money(monthContributions);$('contributionTotal').textContent=contribRes.error?'Unavailable':'GH₵ '+money(c);$('payoutTotal').textContent=payoutsRes.error?'Unavailable':'GH₵ '+money(p);$('netTotal').textContent=(contribRes.error||payoutsRes.error||reversalsRes.error)?'Unavailable':'GH₵ '+money(c-p);$('lastActivity').textContent='Loading…';
- // The Teachers & Members workflow owns roster rendering and teacher-login
- // provisioning. The retired #teacherRows element is intentionally not used.
-const activityDates=latestActivity.flatMap(x=>x.data||[]).map(x=>x.date).filter(Boolean).sort().reverse();
-$('lastActivity').textContent=latestActivity.some(item=>item.error)?'Unavailable':activityDates[0]?new Date(activityDates[0]+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'No records';
-// Finish the visible dashboard shell without waiting for the Admin workspace.
-  // Its tenant-scoped panels hydrate independently after first paint.
-   window.finishTenantSkeletons?.();
+  const p=payouts.filter(r=>!reversedPayouts.has(String(r.id))).reduce((sum,r)=>sum+Number(r.amount||0),0);
+  $('teacherCount').textContent=teachersRes.error?'Unavailable':String(teachers.length);
+  if($('monthlyContributionTotal'))$('monthlyContributionTotal').textContent=contribRes.error?'Unavailable':'GH₵ '+money(monthContributions);
+  $('contributionTotal').textContent=contribRes.error?'Unavailable':'GH₵ '+money(c);
+  $('payoutTotal').textContent=payoutsRes.error?'Unavailable':'GH₵ '+money(p);
+  $('netTotal').textContent=(contribRes.error||payoutsRes.error||reversalsRes.error)?'Unavailable':'GH₵ '+money(c-p);
+  const activityDates=latestActivity.flatMap(x=>x.data||[]).map(x=>x.date).filter(Boolean).sort().reverse();
+  $('lastActivity').textContent=latestActivity.some(item=>item.error)?'Unavailable':activityDates[0]?new Date(activityDates[0]+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'No records';
+  let notice=document.getElementById('adminDashboardHydrationNotice');
+  if(failedSources.length){
+   if(!notice){notice=document.createElement('section');notice.id='adminDashboardHydrationNotice';notice.className='panel';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');notice.style.cssText='border:1px solid #e7c46b;background:#fffbeb;color:#744b0b;padding:12px 15px;margin:12px 0';const dashboard=document.getElementById('dashboard');if(dashboard)dashboard.insertBefore(notice,dashboard.firstChild);}
+   notice.replaceChildren(document.createTextNode('Your workspace is open, but some dashboard figures could not be refreshed because the connection is slow. Your sign-in session is safe. '));
+   const retry=document.createElement('button');retry.type='button';retry.className='secondary';retry.textContent='Retry dashboard data';retry.addEventListener('click',async()=>{retry.disabled=true;retry.textContent='Retrying…';notice.firstChild.textContent='Refreshing dashboard figures… ';try{await hydrateAdminDashboard();}catch(retryError){if(retryError?.name==='AbortError')return;notice.firstChild.textContent='The workspace remains open. Dashboard figures could not be refreshed; please retry. ';retry.disabled=false;retry.textContent='Retry dashboard data';}});notice.appendChild(retry);
+  }else if(notice)notice.remove();
+  return failedSources.length===0;
+ };
+ window.__welfareDashboardHydrationPromise=hydrateAdminDashboard().catch(error=>{
+  if(error?.name==='AbortError'||!isCurrentConnectionAttempt(attemptId))return false;
+  console.warn('[School Welfare] Dashboard figures remain available for retry:',error?.message||error);
+  let notice=document.getElementById('adminDashboardHydrationNotice');
+  if(!notice){notice=document.createElement('section');notice.id='adminDashboardHydrationNotice';notice.className='panel';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');notice.style.cssText='border:1px solid #e7c46b;background:#fffbeb;color:#744b0b;padding:12px 15px;margin:12px 0';const dashboard=document.getElementById('dashboard');if(dashboard)dashboard.insertBefore(notice,dashboard.firstChild);}
+  notice.textContent='Your workspace is open and your sign-in session is safe, but dashboard figures could not be refreshed. Use Retry dashboard data when your connection is stable.';
+  return false;
+ });
   const duesMetric=$('standardDuesMetric'),duesInput=$('wfMonthlyDues');if(duesMetric&&duesInput){const updateDues=()=>{const amount=Number(duesInput.value);if(Number.isFinite(amount)&&amount>0)window.updateSchoolMonthlyDuesMetric?.(amount);};if(duesInput.value)updateDues();duesInput.addEventListener('input',updateDues);}
  window.showWelfareDialog=window.showWelfareDialog||function(kind,message,title){
   return new Promise(resolve=>{
@@ -4331,8 +4352,7 @@ $('lastActivity').textContent=latestActivity.some(item=>item.error)?'Unavailable
   }catch(error){console.error('[School Welfare] School summary PDF failed:',error);progress.textContent=error?.message||'The school PDF could not be generated. Please try again.';progress.className='error';}
   finally{schoolPdfButton.disabled=false;schoolPdfButton.removeAttribute('aria-busy');schoolPdfButton.innerHTML=originalButtonHtml;}
  };
- await Promise.resolve(workflowMount);
- assertCurrentConnectionAttempt(attemptId);
+ // Workflow panels mount independently; their own inline recovery notice handles delays.
  showLoginWelcome('Admin','School Administrator',school.name);
 }
 async function showDashboard(attemptId){
